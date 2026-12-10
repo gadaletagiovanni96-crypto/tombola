@@ -8,19 +8,29 @@
   let lastVerified = null;
   const api = (method, path, body) => T.api(method, `/api/games/${id}${path}`, body, key);
   const act = (method, path, body) => api(method, path, body).catch((e) => { T.toast(e.message); throw e; });
+  const quiet = (p) => p.catch(() => {});
 
   $('#code').textContent = id;
   $('#devlink').textContent = `${location.host}/g/${id}`;
   $('#devlink').href = `/g/${id}`;
   $('#btn-here').href = `/tombolone/${id}`;
   $('#btn-print').href = `/stampa/${id}`;
-  $('#btn-play').href = `/p/${id}`;
-  $('#btn-choose').href = `/g/${id}`;
+  $('#btn-print2').href = `/stampa/${id}`;
 
-  // ---------------------------------------------------------------- proiezione
-  // Apre il tombolone in una nuova finestra; se il browser lo permette la mette sul secondo schermo
-  // (proiettore). Nella finestra basta un clic su "Avvia proiezione" per lo schermo intero.
-  $('#btn-proj').onclick = async () => {
+  // ---------------------------------------------------------------- schede
+  function showTab(name) {
+    document.querySelectorAll('#tabs button').forEach((b) => b.classList.toggle('on', b.dataset.tab === name));
+    document.querySelectorAll('.view').forEach((v) => v.classList.toggle('on', v.id === 'view-' + name));
+    history.replaceState(null, '', '#' + name);
+  }
+  document.querySelectorAll('#tabs button').forEach((b) => (b.onclick = () => showTab(b.dataset.tab)));
+  if (['giocatori', 'impostazioni'].includes(location.hash.slice(1))) showTab(location.hash.slice(1));
+  // le schede restano attaccate sotto la barra superiore
+  new ResizeObserver(() => document.documentElement.style.setProperty('--topbar-h', $('#topbar').offsetHeight + 'px')).observe($('#topbar'));
+
+  // ---------------------------------------------------------------- proiettore
+  // Apre il tombolone in una nuova finestra; se il browser lo permette la mette sul secondo schermo.
+  async function project() {
     let features = 'popup,width=1280,height=720';
     if ('getScreenDetails' in window) {
       try {
@@ -31,13 +41,16 @@
     }
     const w = window.open(`/tombolone/${id}?proietta=1`, `tombolone-${id}`, features);
     if (!w) return T.toast('Il browser ha bloccato la finestra: consenti i popup per questo sito');
-    T.toast('Trascina la finestra sul proiettore (se serve) e clicca “Avvia proiezione”', 6000);
-  };
-  $('#btn-qr').onclick = () => act('POST', '/display', { type: 'qr' });
+    T.toast('Sposta la finestra sul proiettore (se serve) e clicca “Avvia proiezione”', 6000);
+  }
+  $('#btn-proj').onclick = project;
+  $('#btn-proj2').onclick = project;
+  $('#btn-qr').onclick = () => quiet(act('POST', '/display', { type: 'qr' }));
   $('#btn-msg').onclick = () => {
-    const m = prompt('Messaggio da mostrare sul proiettore (vuoto per toglierlo):', 'Pausa! Si riprende tra 5 minuti');
-    if (m !== null) act('POST', '/display', { type: 'message', value: m });
+    const m = prompt('Messaggio da mostrare sul proiettore (lascia vuoto per toglierlo):', 'Pausa! Si riprende tra 5 minuti');
+    if (m !== null) quiet(act('POST', '/display', { type: 'message', value: m }));
   };
+  $('#btn-reload').onclick = () => quiet(act('POST', '/display', { type: 'reload' }).then(() => T.toast('Proiettori ricaricati')));
   $('#btn-custom').onclick = () => T.openCustomize(id, key, state, (s) => { state = s; render(); });
 
   // ---------------------------------------------------------------- estrazione
@@ -47,135 +60,169 @@
     d.textContent = n;
     d.dataset.n = n;
     d.onclick = () => {
-      if (state.drawn.includes(n)) { if (confirm(`Annullare l'estrazione del ${n}?`)) act('POST', '/undraw', { number: n }); }
-      else act('POST', '/draw', { number: n });
+      if (state.drawn.includes(n)) { if (confirm(`Annullare l'estrazione del ${n}?`)) quiet(act('POST', '/undraw', { number: n })); }
+      else quiet(act('POST', '/draw', { number: n }));
     };
     mini.appendChild(d);
   }
-  document.querySelectorAll('#mode button').forEach((b) => (b.onclick = () => act('POST', '/settings', { mode: b.dataset.mode })));
-  $('#btn-draw').onclick = () => act('POST', '/draw', {});
-  $('#btn-auto').onclick = () => act('POST', '/auto', { on: !state.auto });
-  $('#interval').onchange = (e) => act('POST', '/settings', { autoInterval: Number(e.target.value) });
+  document.querySelectorAll('#mode button').forEach((b) => (b.onclick = () => quiet(act('POST', '/settings', { mode: b.dataset.mode }))));
+  $('#btn-draw').onclick = () => quiet(act('POST', '/draw', {}));
+  $('#btn-auto').onclick = () => quiet(act('POST', '/auto', { on: !state.auto }));
+  $('#interval').onchange = (e) => quiet(act('POST', '/settings', { autoInterval: Number(e.target.value) }));
   const markNum = () => {
     const n = parseInt($('#num-in').value, 10);
     if (!n) return;
-    act('POST', '/draw', { number: n }).then(() => { $('#num-in').value = ''; }).catch(() => {});
+    act('POST', '/draw', { number: n }).then(() => { $('#num-in').value = ''; $('#num-in').focus(); }).catch(() => $('#num-in').select());
   };
   $('#btn-num').onclick = markNum;
   $('#num-in').onkeydown = (e) => { if (e.key === 'Enter') markNum(); };
-  $('#btn-undo').onclick = () => {
+  const undo = () => {
     const last = state.drawn[state.drawn.length - 1];
-    if (last && confirm(`Annullare l'ultimo numero (${last})?`)) act('POST', '/undraw', {});
+    if (last && confirm(`Annullare l'ultimo numero estratto (${last})?`)) quiet(act('POST', '/undraw', {}));
   };
+  $('#btn-undo').onclick = undo;
+  $('#btn-undo2').onclick = undo;
 
   // ---------------------------------------------------------------- verifica
+  const EMPTY = '<div class="empty-state"><div class="big">🎟️</div>Quando un ragazzo si avvicina, scrivi il <b>numero della sua cartella</b><br>(oppure il suo nome) e premi Invio.</div>';
+  $('#v-out').innerHTML = EMPTY;
+
+  // si può scrivere il numero della cartella oppure il nome del ragazzo
+  function verifyInput() {
+    const v = $('#v-card').value.trim();
+    if (!v) return;
+    if (/^\d+$/.test(v)) return verify(v);
+    const q = v.toLowerCase();
+    const found = [];
+    (adm ? adm.players : []).forEach((p) => { if ((p.name || '').toLowerCase().includes(q)) p.cards.forEach((n) => found.push({ n, name: p.name, type: '📱' })); });
+    (adm ? adm.paperLots : []).forEach((l) => { if ((l.label || '').toLowerCase().includes(q)) l.cards.forEach((n) => found.push({ n, name: l.label, type: '🧾' })); });
+    lastVerified = null;
+    if (found.length === 1) return verify(found[0].n);
+    $('#v-out').innerHTML = found.length
+      ? `<p class="muted" style="margin:.9rem 0 0">Trovati ${found.length} giocatori: scegli quello giusto.</p><div class="matches">${found.slice(0, 12).map((f) =>
+        `<button class="btn-secondary" data-v="${f.n}"><span>${f.type} ${T.esc(f.name)}</span><span>cartella <b>${f.n}</b></span></button>`).join('')}</div>`
+      : `<div class="verdict no"><span class="ico">🔎</span><div>Nessun giocatore con il nome “${T.esc(v)}”</div></div>`;
+    $('#v-out').querySelectorAll('[data-v]').forEach((b) => (b.onclick = () => verify(b.dataset.v)));
+  }
+
   async function verify(n) {
     n = parseInt(n, 10);
     if (!n) return;
+    showTab('gioco');
     $('#v-card').value = n;
     lastVerified = n;
     try {
-      const r = await api('GET', `/verify/${n}`);
-      showVerify(r);
+      showVerify(await api('GET', `/verify/${n}`));
     } catch (e) {
-      $('#v-out').innerHTML = `<div class="verdict no">${T.esc(e.message)}</div>`;
+      lastVerified = null;
+      $('#v-out').innerHTML = `<div class="verdict no"><span class="ico">⛔</span><div>${T.esc(e.message)}</div></div>`;
     }
-    $('#verify-panel').scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
-  $('#btn-verify').onclick = () => verify($('#v-card').value);
-  $('#v-card').onkeydown = (e) => { if (e.key === 'Enter') verify($('#v-card').value); };
+  $('#btn-verify').onclick = verifyInput;
+  $('#v-card').onkeydown = (e) => { if (e.key === 'Enter') verifyInput(); };
+
+  const verdictBox = (cls, ico, title, sub) => `<div class="verdict ${cls}"><span class="ico">${ico}</span><div>${title}${sub ? `<small>${sub}</small>` : ''}</div></div>`;
 
   function showVerify(r) {
     const out = $('#v-out');
-    out.innerHTML = '';
-    const drawn = new Set(state.drawn);
-    const el = T.renderCard({ n: r.n, rows: r.rows }, { drawn, statusFrom: 'drawn', rowsWon: r.rowsWon, rowRule: r.rowRule, label: `${r.type === 'carta' ? '🧾 carta' : '📱 app'}${r.name ? ' · ' + r.name : ''}` });
-    el.style.marginTop = '.8rem';
-    out.appendChild(el);
-
     const np = r.nextPrize;
     const lastIdx = r.drawnCount - 1;
-    const wonCount = {};
-    state.prizes.forEach((p) => { wonCount[p.type] = (wonCount[p.type] || 0) + 1; });
-    const when = (at) => (at === undefined ? '' : `col ${state.drawn[at]} (${at + 1}° estratto)${at < lastIdx ? ` · ${lastIdx - at} estrazioni fa` : ' · ultimo numero'}`);
     const isRow = (p) => !!RULES.ROW_PRIZES[p];
+    const P = (p) => T.PRIZE_LABEL[p].toUpperCase();
+    const fa = (at) => (at < lastIdx ? `fatto ${lastIdx - at} estrazioni fa, col ${state.drawn[at]}` : `col ${state.drawn[at]}, l'ultimo numero uscito`);
 
-    // verdetto sul premio in palio
+    // esito sul premio in palio, in evidenza
     let verdict;
-    if (!np) verdict = '<div class="verdict warn">Tutti i premi sono già stati assegnati</div>';
+    if (!np) verdict = verdictBox('warn', 'ℹ️', 'Tutti i premi sono già stati assegnati');
     else if (isRow(np)) {
       const ok = r.options[np].filter((o) => o.ok).sort((a, b) => a.at - b.at);
       const blocked = r.options[np].filter((o) => !o.ok && o.count >= RULES.ROW_PRIZES[np]);
       if (ok.length) {
         const a = ok[0];
         verdict = a.at < lastIdx
-          ? `<div class="verdict warn">⚠️ ${T.PRIZE_LABEL[np].toUpperCase()} valido sulla riga ${a.row + 1}, ma fatto ${lastIdx - a.at} estrazioni fa (col ${state.drawn[a.at]})</div>`
-          : `<div class="verdict yes">✅ ${T.PRIZE_LABEL[np].toUpperCase()} VALIDO sulla riga ${a.row + 1} (col ${state.drawn[a.at]}, ultimo uscito)</div>`;
+          ? verdictBox('warn', '⚠️', `${P(np)} valido sulla riga ${a.row + 1}, ma non è dell'ultimo numero`, fa(a.at))
+          : verdictBox('yes', '✅', `${P(np)} VALIDO · riga ${a.row + 1}`, fa(a.at));
       } else if (blocked.length) {
-        verdict = `<div class="verdict no">❌ Niente ${T.PRIZE_LABEL[np]}: ${blocked.map((o) => `riga ${o.row + 1} ${o.reason}`).join('; ')}</div>`;
-      } else verdict = `<div class="verdict no">❌ Niente ${T.PRIZE_LABEL[np]} su questa cartella</div>`;
+        verdict = verdictBox('no', '❌', `Niente ${T.PRIZE_LABEL[np].toLowerCase()}`, blocked.map((o) => `Riga ${o.row + 1}: ${T.esc(o.reason)}`).join(' · '));
+      } else verdict = verdictBox('no', '❌', `Niente ${T.PRIZE_LABEL[np].toLowerCase()} su questa cartella`);
     } else if (r.achievements[np]) {
       const a = r.achievements[np];
       verdict = a.at < lastIdx
-        ? `<div class="verdict warn">⚠️ ${T.PRIZE_LABEL[np].toUpperCase()} valida, ma fatta ${lastIdx - a.at} estrazioni fa (col ${state.drawn[a.at]})</div>`
-        : `<div class="verdict yes">✅ ${T.PRIZE_LABEL[np].toUpperCase()} VALIDA! (col ${state.drawn[a.at]}, ultimo uscito)</div>`;
-    } else verdict = `<div class="verdict no">❌ Niente ${T.PRIZE_LABEL[np]} su questa cartella</div>`;
-    if (r.rowRule) verdict += '<p class="muted" style="margin:.4rem 0 0;font-size:.85rem;text-align:center">Regola delle righe attiva</p>';
+        ? verdictBox('warn', '⚠️', `${P(np)} valida, ma non è dell'ultimo numero`, fa(a.at))
+        : verdictBox('yes', '✅', `${P(np)} VALIDA!`, fa(a.at));
+    } else verdict = verdictBox('no', '❌', `Niente ${T.PRIZE_LABEL[np].toLowerCase()} su questa cartella`);
 
-    const btn = (p, row, label) => `<button class="small ${p === np ? '' : 'ghost'}" data-prize="${p}" ${row !== undefined ? `data-row="${row}"` : ''}>${label}</button>`;
-    const assignLabel = (p) => ((wonCount[p] || 0) >= (state.prizeCount[p] || 1) ? 'Assegna ex aequo' : `Assegna ${T.PRIZE_LABEL[p]}`);
+    // dettaglio di tutte le combinazioni, con i pulsanti per assegnare
+    const wonCount = {};
+    state.prizes.forEach((p) => { wonCount[p.type] = (wonCount[p.type] || 0) + 1; });
+    const when = (at) => (at === undefined ? '' : `col ${state.drawn[at]} (${at + 1}° estratto)${at < lastIdx ? ` · ${lastIdx - at} estrazioni fa` : ' · ultimo numero'}`);
+    const btn = (p, row) => {
+      const full = (wonCount[p] || 0) >= (state.prizeCount[p] || 1);
+      return `<button class="btn-sm ${p === np ? '' : 'btn-secondary'}" data-prize="${p}" ${row !== undefined ? `data-row="${row}"` : ''}>${full ? 'Assegna ex aequo' : `Assegna ${T.PRIZE_LABEL[p].toLowerCase()}`}</button>`;
+    };
     const items = state.enabledPrizes.map((p) => {
       if (isRow(p)) {
         const opts = (r.options[p] || []).filter((o) => o.count >= RULES.ROW_PRIZES[p]);
         if (!opts.length) return '';
-        const anyOk = opts.some((o) => o.ok);
-        return `<div class="it ${anyOk ? 'ok' : 'blocked'}"><b>${T.PRIZE_LABEL[p]}</b><div class="opts">${opts.map((o) => `
-          <div class="opt ${o.ok ? '' : 'no'}"><b style="min-width:4.5em;font-size:.95rem">Riga ${o.row + 1}</b>
-            <span>${o.ok ? when(o.at) : '🚫 ' + T.esc(o.reason)}</span>
-            ${o.ok ? btn(p, o.row, assignLabel(p)) : ''}</div>`).join('')}</div></div>`;
+        return `<div class="it ${opts.some((o) => o.ok) ? 'ok' : 'blocked'}"><b>${T.PRIZE_LABEL[p]}</b><div class="opts">${opts.map((o) => `
+          <div class="opt"><span class="r">Riga ${o.row + 1}</span><span>${o.ok ? when(o.at) : '🚫 ' + T.esc(o.reason)}</span>${o.ok ? btn(p, o.row) : ''}</div>`).join('')}</div></div>`;
       }
       const a = r.achievements[p];
       if (!a || (p === 'tombolino' && !r.achievements.tombola)) return '';
       const has = r.alreadyWon.includes(p);
-      return `<div class="it ${a.at < lastIdx ? 'late' : 'ok'}"><b>${T.PRIZE_LABEL[p]}</b><small>${when(a.at)}</small>
-        ${has ? '<span>🏆 già assegnata</span>' : btn(p, undefined, assignLabel(p))}</div>`;
+      return `<div class="it ${a.at < lastIdx ? 'late' : 'ok'}"><div class="single"><b>${T.PRIZE_LABEL[p]}</b><span>${when(a.at)}</span>${has ? '<span class="tag">🏆 già assegnata</span>' : btn(p)}</div></div>`;
     }).join('');
-    const box = document.createElement('div');
-    box.innerHTML = verdict + `<div class="ach">${items || '<p class="muted">Nessuna combinazione vincente al momento.</p>'}</div>`;
-    out.appendChild(box);
-    box.querySelectorAll('[data-prize]').forEach((b) => (b.onclick = async () => {
+
+    out.innerHTML = verdict
+      + (r.rowRule ? '<p class="muted" style="margin:.4rem 0 0;font-size:.8rem">Regola delle righe attiva</p>' : '')
+      + '<div class="verify-card"></div>'
+      + `<div class="ach">${items || '<p class="muted" style="margin:0">Nessuna combinazione vincente al momento.</p>'}</div>`;
+    const el = T.renderCard({ n: r.n, rows: r.rows }, { drawn: new Set(state.drawn), statusFrom: 'drawn', rowsWon: r.rowsWon, rowRule: r.rowRule, label: `${r.type === 'carta' ? '🧾 carta' : '📱 telefono'}${r.name ? ' · ' + r.name : ''}` });
+    out.querySelector('.verify-card').appendChild(el);
+    out.querySelectorAll('[data-prize]').forEach((b) => (b.onclick = async () => {
       const body = { type: b.dataset.prize, card: r.n };
       if (b.dataset.row !== undefined) body.row = Number(b.dataset.row);
-      await act('POST', '/prize', body);
-      T.toast(`${T.PRIZE_LABEL[body.type]} assegnato alla cartella ${r.n}${body.row !== undefined ? ' (riga ' + (body.row + 1) + ')' : ''}`);
-      verify(r.n);
+      try {
+        await act('POST', '/prize', body);
+        T.toast(`🏆 ${T.PRIZE_LABEL[body.type]} assegnato alla cartella ${r.n}${body.row !== undefined ? ' (riga ' + (body.row + 1) + ')' : ''}`);
+        verify(r.n);
+      } catch (e) { /* già segnalato */ }
     }));
   }
 
-  // ---------------------------------------------------------------- premi e partite
+  // ---------------------------------------------------------------- mani e partite
   $('#btn-round').onclick = async () => {
-    if (!confirm('Nuova mano: tombolone e premi azzerati, i giocatori TENGONO le stesse cartelle. Continuare?')) return;
-    await act('POST', '/new-round');
-    $('#v-out').innerHTML = '';
+    if (!confirm('NUOVA MANO\n\nTombolone e premi vengono azzerati.\nI ragazzi TENGONO la stessa cartella (vengono tolti solo i segnalini).\n\nContinuare?')) return;
+    await quiet(act('POST', '/new-round'));
+    lastVerified = null;
+    $('#v-out').innerHTML = EMPTY;
     loadAdmin();
   };
   $('#btn-game').onclick = async () => {
     const msg = 'NUOVA PARTITA\n\n• Tombolone e premi azzerati\n• Tutti i telefoni escono e i ragazzi devono rientrare scrivendo di nuovo il nome\n'
       + '• Le cartelle vengono rigenerate e la numerazione riparte da 1\n• Le cartelle di carta vecchie non valgono più: vanno stampate di nuovo\n\nContinuare?';
     if (!confirm(msg)) return;
-    const r = await act('POST', '/new-game', {});
-    $('#v-out').innerHTML = '';
-    lastVerified = null;
-    T.toast(`Partita ${r.partita} pronta! Mostra il QR per far rientrare i ragazzi`, 6000);
-    await loadAdmin();
+    try {
+      const r = await act('POST', '/new-game', {});
+      lastVerified = null;
+      $('#v-out').innerHTML = EMPTY;
+      T.toast(`Partita ${r.partita} pronta! Mostra il QR per far rientrare i ragazzi`, 6000);
+      await loadAdmin();
+    } catch (e) { /* già segnalato */ }
   };
 
-  $('#rowrule').onchange = (e) => {
-    const on = e.target.checked;
-    act('POST', '/settings', { rowRule: on })
-      .then(() => T.toast(on ? 'Regola delle righe ATTIVA' : 'Regola delle righe disattivata'))
-      .catch(() => { e.target.checked = !on; });
+  // ---------------------------------------------------------------- impostazioni
+  const setting = (elId, field, onMsg, offMsg) => {
+    $(elId).onchange = (e) => {
+      const on = e.target.checked;
+      act('POST', '/settings', { [field]: on })
+        .then(() => T.toast(on ? onMsg : offMsg))
+        .catch(() => { e.target.checked = !on; });
+    };
   };
+  setting('#rowrule', 'rowRule', 'Regola delle righe attiva', 'Regola delle righe disattivata');
+  setting('#tombolino', 'tombolino', 'Tombolino attivo', 'Tombolino disattivato');
+  setting('#joinopen', 'joinOpen', 'Iscrizioni aperte', 'Iscrizioni chiuse');
 
   // ---------------------------------------------------------------- rendering
   function render() {
@@ -188,55 +235,81 @@
       d.classList.toggle('on', drawn.has(n));
       d.classList.toggle('last', n === last);
     });
+    // barra superiore
     $('#cnt').textContent = state.drawn.length;
-    $('#lastnums').textContent = state.drawn.slice(-8).reverse().join(' · ') || '–';
+    $('#partita').textContent = state.partita;
+    const np = state.nextPrize;
+    const tot = np ? state.prizeCount[np] || 1 : 1;
+    const assigned = np ? state.prizes.filter((p) => p.type === np).length : 0;
+    $('#np').textContent = np ? `${T.PRIZE_LABEL[np]}${tot > 1 ? ` (${assigned + 1}° di ${tot})` : ''}` : 'partita finita';
+    // estrazione
+    $('#last').textContent = last || '–';
+    $('#last').classList.toggle('empty', !last);
+    $('#last-sm').textContent = last ? (state.config.smorfia ? SMORFIA[last] : '') : 'Nessun numero ancora estratto';
+    $('#recent').innerHTML = state.drawn.slice(-9, -1).reverse().map((n) => `<span>${n}</span>`).join('');
+    $('#cnt2').textContent = state.drawn.length;
     document.querySelectorAll('#mode button').forEach((b) => b.classList.toggle('on', b.dataset.mode === state.mode));
     const digital = state.mode === 'digitale';
-    ['#btn-draw', '#btn-auto', '#interval'].forEach((s) => $(s).classList.toggle('hidden', !digital));
+    $('#ctl-manual').classList.toggle('hidden', digital);
+    $('#ctl-digital').classList.toggle('hidden', !digital);
     $('#btn-auto').classList.toggle('on', state.auto);
     $('#btn-auto').textContent = state.auto ? '⏸ Pausa' : '▶ Automatico';
     $('#interval').value = String(state.autoInterval);
-    $('#partita').textContent = state.partita;
+    $('#btn-draw').disabled = state.drawn.length >= 90;
+    // impostazioni
     $('#rowrule').checked = !!state.rowRule;
+    $('#tombolino').checked = state.enabledPrizes.includes('tombolino');
+    $('#joinopen').checked = !!state.joinOpen;
+    $('#rule-hint').textContent = state.rowRule ? 'Regola delle righe attiva' : '';
     const pc = $('#pcount');
-    if (pc.dataset.sig !== state.enabledPrizes.join() || !pc.contains(document.activeElement)) {
-      pc.dataset.sig = state.enabledPrizes.join();
+    if (!pc.contains(document.activeElement)) {
       pc.innerHTML = state.enabledPrizes.map((p) => `<label>${T.PRIZE_LABEL[p]} <input type="number" min="1" max="20" data-pc="${p}" value="${state.prizeCount[p] || 1}"></label>`).join('');
-      pc.querySelectorAll('[data-pc]').forEach((i) => (i.onchange = () => act('POST', '/settings', { prizeCount: { [i.dataset.pc]: Number(i.value) } })));
+      pc.querySelectorAll('[data-pc]').forEach((i) => (i.onchange = () => quiet(act('POST', '/settings', { prizeCount: { [i.dataset.pc]: Number(i.value) } }))));
     }
     // premi
     const pz = $('#prizes');
     pz.innerHTML = state.enabledPrizes.map((p) => {
       const winners = state.prizes.map((x, i) => ({ ...x, i })).filter((x) => x.type === p);
-      return `<div class="it"><b style="min-width:6em">${T.PRIZE_LABEL[p]}${(state.prizeCount[p] || 1) > 1 ? ` <small>${winners.length}/${state.prizeCount[p]}</small>` : ''}</b><span class="grow">${winners.length
-        ? winners.map((w) => `cartella <b>${w.card}</b>${w.row !== undefined && w.row !== null ? ' riga ' + (w.row + 1) : ''}${w.name ? ' (' + T.esc(w.name) + ')' : ''} al ${w.at}° numero <button class="ghost small" data-del="${w.i}" title="Annulla premio">✕</button>`).join('<br>')
-        : state.nextPrize === p ? '<small>⏳ in palio ora</small>' : '<small>—</small>'}</span></div>`;
+      const total = state.prizeCount[p] || 1;
+      const done = winners.length >= total;
+      return `<div class="prize ${np === p ? 'next' : ''} ${done ? 'done' : ''}">
+        <div class="name">${T.PRIZE_LABEL[p]}<small>${winners.length}/${total} assegnat${total > 1 ? 'i' : 'o'}</small></div>
+        <div class="winners">${winners.map((w) => `<span class="winner">n° <b>${w.card}</b>${w.row !== undefined && w.row !== null ? ` · riga ${w.row + 1}` : ''}${w.name ? ' · ' + T.esc(w.name) : ''}
+          <button data-del="${w.i}" title="Annulla questo premio">✕</button></span>`).join('')}
+          ${np === p ? '<span class="pill-next">⏳ in palio ora</span>' : ''}</div></div>`;
     }).join('');
     pz.querySelectorAll('[data-del]').forEach((b) => (b.onclick = () => {
-      if (confirm('Annullare questo premio?')) act('DELETE', `/prize/${b.dataset.del}`);
+      if (confirm('Annullare questo premio?')) quiet(act('DELETE', `/prize/${b.dataset.del}`));
     }));
-    $('#stats').innerHTML = `<div><b>${state.stats.players}</b>giocatori app</div><div><b>${state.stats.appCards}</b>cartelle app</div><div><b>${state.stats.paperCards}</b>cartelle carta</div>
-      <div><b>${state.joinOpen ? 'aperte' : 'chiuse'}</b>iscrizioni</div>`;
-    if (lastVerified && $('#v-out').innerHTML) { /* aggiorna la verifica a ogni estrazione */ api('GET', `/verify/${lastVerified}`).then(showVerify).catch(() => {}); }
+    // giocatori
+    $('#tab-count').textContent = state.stats.players;
+    $('#stats').innerHTML = [
+      [state.stats.players, 'ragazzi col telefono'],
+      [state.stats.paperCards, 'cartelle di carta'],
+      [state.stats.appCards + state.stats.paperCards, 'cartelle in gioco'],
+      [state.joinOpen ? 'Aperte' : 'Chiuse', 'iscrizioni'],
+    ].map(([v, l]) => `<div class="stat"><b>${v}</b><span>${l}</span></div>`).join('');
+    // la verifica aperta si aggiorna a ogni estrazione
+    if (lastVerified) quiet(api('GET', `/verify/${lastVerified}`).then((r) => { if (lastVerified === r.n) showVerify(r); }));
   }
 
   function renderAdmin() {
     if (!adm) return;
     $('#pin').textContent = adm.regiaPin;
-    const pl = $('#players');
-    const players = adm.players.slice().sort((a, b) => b.joinedAt - a.joinedAt);
-    const lots = adm.paperLots.filter((l) => l.cards.length);
     const q = ($('#p-search').value || '').trim().toLowerCase();
     const match = (name, cards) => !q || (name || '').toLowerCase().includes(q) || cards.some((n) => String(n) === q);
-    pl.innerHTML = players.filter((p) => match(p.name, p.cards)).map((p) => `<div class="it"><span>📱</span><span class="grow"><b>${T.esc(p.name || 'Senza nome')}</b><br>
-        <small>cartella ${p.cards.map((n) => `<a href="#" data-v="${n}">${n}</a>`).join(', ')}</small></span>
-        <span class="muted" style="font-size:.8rem">PIN</span> <span class="pin">${T.esc(p.pin)}</span></div>`).join('')
-      + lots.filter((l) => match(l.label, l.cards)).map((l) => `<div class="it"><span>🧾</span><span class="grow"><b>${T.esc(l.label || 'Cartelle di carta')}</b><br>
-        <small>cartelle ${compress(l.cards)}</small></span>
-        <a class="btn small ghost" target="_blank" href="/api/games/${id}/pdf?lot=${l.id}&perPage=3&key=${encodeURIComponent(key)}">PDF</a></div>`).join('')
-      || '<p class="muted">Ancora nessuno. Mostra il QR sul proiettore!</p>';
-    pl.querySelectorAll('[data-v]').forEach((a) => (a.onclick = (e) => { e.preventDefault(); verify(a.dataset.v); }));
-    $('#history').innerHTML = adm.history.length ? 'Mani precedenti: ' + adm.history.slice(-6).map((h) => `partita ${h.partita || 1}: ${h.prizes.map((p) => `${T.PRIZE_LABEL[p.type]} n°${p.card}`).join(', ') || 'nessun premio'}`).join(' · ') : '';
+    const rows = adm.players.slice().sort((a, b) => (a.name || '').localeCompare(b.name || '', 'it'))
+      .filter((p) => match(p.name, p.cards))
+      .map((p) => `<tr><td><b>${T.esc(p.name || 'Senza nome')}</b></td>
+        <td><a href="#" data-v="${p.cards[0]}">n° ${p.cards.join(', ')}</a></td>
+        <td><span class="pin">${T.esc(p.pin)}</span></td>
+        <td><span class="tag">📱 telefono</span></td>
+        <td style="text-align:right"><button class="btn-sm btn-secondary" data-v="${p.cards[0]}">Verifica</button></td></tr>`);
+    adm.paperLots.filter((l) => l.cards.length && match(l.label, l.cards)).forEach((l) => rows.push(`<tr><td><b>${T.esc(l.label || 'Cartelle di carta')}</b></td>
+        <td>n° ${compress(l.cards)}</td><td class="muted">—</td><td><span class="tag">🧾 carta</span></td>
+        <td style="text-align:right"><a class="btn btn-sm btn-secondary" target="_blank" href="/api/games/${id}/pdf?lot=${l.id}&perPage=3&key=${encodeURIComponent(key)}">PDF</a></td></tr>`));
+    $('#players').innerHTML = rows.join('') || `<tr><td colspan="5" class="muted" style="text-align:center;padding:1.5rem">${q ? 'Nessun risultato' : 'Ancora nessun giocatore. Mostra il QR sul proiettore!'}</td></tr>`;
+    $('#players').querySelectorAll('[data-v]').forEach((a) => (a.onclick = (e) => { e.preventDefault(); verify(a.dataset.v); }));
   }
 
   function compress(nums) {
@@ -256,9 +329,10 @@
   }
 
   // ---------------------------------------------------------------- realtime
+  const setConn = (on) => { $('#conn').classList.toggle('off', !on); $('#conn-txt').textContent = on ? 'In linea' : 'Riconnessione…'; };
   T.connect(id, key, {
-    onWatch(r) { $('#conn').classList.remove('off'); if (!r.admin) location.href = `/g/${id}`; },
-    onDisconnect() { $('#conn').classList.add('off'); },
+    onWatch(r) { setConn(true); if (!r.admin) location.href = `/g/${id}`; },
+    onDisconnect() { setConn(false); },
     onState(s) { state = s; render(); },
     'players-changed'() { loadAdmin(); },
     'new-round'() { loadAdmin(); },
