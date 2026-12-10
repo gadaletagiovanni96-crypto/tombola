@@ -46,10 +46,59 @@
   $('#btn-proj').onclick = project;
   $('#btn-proj2').onclick = project;
   $('#btn-qr').onclick = () => quiet(act('POST', '/display', { type: 'qr' }));
-  $('#btn-msg').onclick = () => {
-    const m = prompt('Messaggio da mostrare sul proiettore (lascia vuoto per toglierlo):', 'Pausa! Si riprende tra 5 minuti');
-    if (m !== null) quiet(act('POST', '/display', { type: 'message', value: m }));
-  };
+  // ---------------------------------------------------------------- messaggio sul proiettore
+  // Finestra dentro la pagina: confirm/prompt del browser farebbero uscire il tombolone dallo schermo intero.
+  const PRESETS = ['Pausa! Si riprende tra 5 minuti', 'Si comincia tra poco: prendete la cartella!', 'Ultimo giro!', 'Silenzio, si estrae…', 'Grazie a tutti e buon Natale!'];
+  function setMessage(text) {
+    return act('POST', '/display', { type: 'message', value: text || '' }).then(() => {
+      if (state) state.message = text || null;
+      renderMessage();
+      T.toast(text ? 'Messaggio sul proiettore' : 'Messaggio tolto');
+    }).catch(() => {});
+  }
+  function openMessage() {
+    const bg = document.createElement('div');
+    bg.className = 'modal-bg';
+    const current = (state && state.message) || '';
+    bg.innerHTML = `<div class="modal msg-modal" role="dialog" aria-modal="true">
+      <h2>💬 Messaggio sul proiettore</h2>
+      <label for="msg-in">Testo (massimo 200 caratteri)</label>
+      <textarea id="msg-in" maxlength="200" placeholder="Scrivi qui il messaggio…">${T.esc(current)}</textarea>
+      <div class="msg-presets">${PRESETS.map((p) => `<button type="button" class="btn-sm" data-p="${T.esc(p)}">${T.esc(p)}</button>`).join('')}</div>
+      <div class="msg-preview" id="msg-prev"></div>
+      <div class="dialog-actions">
+        ${current ? '<button type="button" class="btn-danger" data-a="off">✕ Togli messaggio</button><span style="flex:1"></span>' : ''}
+        <button type="button" class="btn-secondary" data-a="cancel">Annulla</button>
+        <button type="button" data-a="show">Mostra sul proiettore</button>
+      </div></div>`;
+    document.body.appendChild(bg);
+    const ta = bg.querySelector('#msg-in');
+    const prev = () => (bg.querySelector('#msg-prev').textContent = ta.value.trim());
+    const close = () => { bg.remove(); document.removeEventListener('keydown', onKey, true); };
+    const onKey = (e) => {
+      if (e.key === 'Escape') { e.preventDefault(); close(); }
+      if (e.key === 'Enter' && !e.shiftKey && e.target === ta) { e.preventDefault(); show(); }
+    };
+    const show = () => { const t = ta.value.trim(); if (!t) { ta.focus(); return T.toast('Scrivi un messaggio'); } close(); setMessage(t); };
+    ta.oninput = prev; prev();
+    bg.querySelectorAll('[data-p]').forEach((b) => (b.onclick = () => { ta.value = b.dataset.p; prev(); ta.focus(); }));
+    bg.querySelector('[data-a="show"]').onclick = show;
+    bg.querySelector('[data-a="cancel"]').onclick = close;
+    const off = bg.querySelector('[data-a="off"]');
+    if (off) off.onclick = () => { close(); setMessage(''); };
+    bg.addEventListener('click', (e) => { if (e.target === bg) close(); });
+    document.addEventListener('keydown', onKey, true);
+    ta.focus(); ta.select();
+  }
+  function renderMessage() {
+    const m = state && state.message;
+    $('#msg-live').classList.toggle('hidden', !m);
+    $('#msg-live-text').textContent = m || '';
+    $('#btn-msg').classList.toggle('on', !!m);
+  }
+  $('#btn-msg').onclick = openMessage;
+  $('#btn-msg-edit').onclick = openMessage;
+  $('#btn-msg-off').onclick = () => setMessage('');
   $('#btn-reload').onclick = () => quiet(act('POST', '/display', { type: 'reload' }).then(() => T.toast('Proiettori ricaricati')));
   $('#btn-custom').onclick = () => T.openCustomize(id, key, state, (s) => { state = s; render(); });
 
@@ -60,7 +109,10 @@
     d.textContent = n;
     d.dataset.n = n;
     d.onclick = () => {
-      if (state.drawn.includes(n)) { if (confirm(`Annullare l'estrazione del ${n}?`)) quiet(act('POST', '/undraw', { number: n })); }
+      if (state.drawn.includes(n)) {
+        T.confirm({ title: `Annullare il ${n}?`, text: `Il ${n} verrà tolto dal tombolone e dai numeri estratti.`, ok: `Annulla il ${n}`, cancel: 'Lascia', danger: true })
+          .then((ok) => ok && quiet(act('POST', '/undraw', { number: n })));
+      }
       else quiet(act('POST', '/draw', { number: n }));
     };
     mini.appendChild(d);
@@ -78,7 +130,8 @@
   $('#num-in').onkeydown = (e) => { if (e.key === 'Enter') markNum(); };
   const undo = () => {
     const last = state.drawn[state.drawn.length - 1];
-    if (last && confirm(`Annullare l'ultimo numero estratto (${last})?`)) quiet(act('POST', '/undraw', {}));
+    if (last) T.confirm({ title: `Annullare l'ultimo numero (${last})?`, text: `Il ${last} verrà tolto dal tombolone.`, ok: `Annulla il ${last}`, cancel: 'Lascia', danger: true })
+      .then((ok) => ok && quiet(act('POST', '/undraw', {})));
   };
   $('#btn-undo').onclick = undo;
   $('#btn-undo2').onclick = undo;
@@ -192,16 +245,18 @@
 
   // ---------------------------------------------------------------- mani e partite
   $('#btn-round').onclick = async () => {
-    if (!confirm('NUOVA MANO\n\nTombolone e premi vengono azzerati.\nI ragazzi TENGONO la stessa cartella (vengono tolti solo i segnalini).\n\nContinuare?')) return;
+    if (!(await T.confirm({ title: 'Nuova mano', items: ['Tombolone e premi vengono azzerati', 'I ragazzi TENGONO la stessa cartella (vengono tolti solo i segnalini)'], ok: 'Inizia la nuova mano' }))) return;
     await quiet(act('POST', '/new-round'));
     lastVerified = null;
     $('#v-out').innerHTML = EMPTY;
     loadAdmin();
   };
   $('#btn-game').onclick = async () => {
-    const msg = 'NUOVA PARTITA\n\n• Tombolone e premi azzerati\n• Tutti i telefoni escono e i ragazzi devono rientrare scrivendo di nuovo il nome\n'
-      + '• Le cartelle vengono rigenerate e la numerazione riparte da 1\n• Le cartelle di carta vecchie non valgono più: vanno stampate di nuovo\n\nContinuare?';
-    if (!confirm(msg)) return;
+    if (!(await T.confirm({ title: 'Nuova partita', danger: true, ok: 'Inizia la nuova partita', items: [
+      'Tombolone e premi azzerati',
+      'Tutti i telefoni escono e i ragazzi devono rientrare scrivendo di nuovo il nome',
+      'Le cartelle vengono rigenerate e la numerazione riparte da 1',
+      'Le cartelle di carta vecchie non valgono più: vanno stampate di nuovo'] }))) return;
     try {
       const r = await act('POST', '/new-game', {});
       lastVerified = null;
@@ -228,6 +283,7 @@
   function render() {
     if (!state) return;
     T.applyConfig(id, state.config);
+    renderMessage();
     const drawn = new Set(state.drawn);
     const last = state.drawn[state.drawn.length - 1];
     mini.querySelectorAll('div').forEach((d) => {
@@ -279,7 +335,8 @@
           ${np === p ? '<span class="pill-next">⏳ in palio ora</span>' : ''}</div></div>`;
     }).join('');
     pz.querySelectorAll('[data-del]').forEach((b) => (b.onclick = () => {
-      if (confirm('Annullare questo premio?')) quiet(act('DELETE', `/prize/${b.dataset.del}`));
+      T.confirm({ title: 'Annullare questo premio?', text: 'Il premio tornerà in palio.', ok: 'Annulla il premio', cancel: 'Lascia', danger: true })
+        .then((ok) => ok && quiet(act('DELETE', `/prize/${b.dataset.del}`)));
     }));
     // giocatori
     $('#tab-count').textContent = state.stats.players;

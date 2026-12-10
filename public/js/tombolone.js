@@ -174,14 +174,27 @@
   function onCellClick(n) {
     if (!isAdmin || !state) return;
     if (state.drawn.includes(n)) {
-      if (confirm(`Il ${n} è già estratto. Vuoi annullarlo (toglierlo dal tombolone)?`)) admin('POST', '/undraw', { number: n });
+      // finestra dentro la pagina: confirm() del browser farebbe uscire dallo schermo intero
+      T.confirm({ title: `Annullare il ${n}?`, text: `Il ${n} è già estratto: vuoi toglierlo dal tombolone?`, ok: `Annulla il ${n}`, cancel: 'Lascia', danger: true })
+        .then((ok) => ok && admin('POST', '/undraw', { number: n }));
     } else {
       admin('POST', '/draw', { number: n });
     }
   }
 
   $('#btn-fs').onclick = toggleFullscreen;
-  ['#ov-qr', '#ov-msg', '#ov-prize'].forEach((s) => $(s).addEventListener('click', () => $(s).classList.add('hidden')));
+  ['#ov-qr', '#ov-prize'].forEach((s) => $(s).addEventListener('click', () => $(s).classList.add('hidden')));
+  // clic sul messaggio: lo nasconde; dal computer di regia lo toglie per tutti
+  $('#ov-msg').addEventListener('click', () => {
+    $('#ov-msg').classList.add('hidden');
+    if (isAdmin) admin('POST', '/display', { type: 'message', value: '' });
+  });
+  let shownMsg = null;
+  function showMessage(m) {
+    shownMsg = m || null;
+    if (m) $('#msg-text').textContent = m;
+    $('#ov-msg').classList.toggle('hidden', !m);
+  }
 
   document.addEventListener('fullscreenchange', () => document.body.classList.toggle('is-fs', !!document.fullscreenElement));
   function toggleFullscreen() {
@@ -214,7 +227,11 @@
       document.body.classList.toggle('admin', isAdmin);
       if (!isAdmin && key) T.toast('Chiave di regia non valida: sola visione');
     },
-    onState(s) { state = s; render(); },
+    onState(s) {
+      state = s;
+      if ((s.message || null) !== shownMsg) showMessage(s.message);
+      render();
+    },
     onError(msg) { document.body.innerHTML = `<div class="wrap center"><div class="panel" style="margin-top:20vh"><h2>${T.esc(msg)}</h2><a class="btn" href="/">Home</a></div></div>`; },
     drawn(d) { enqueue(d.number); },
     undrawn(d) { pending.delete(d.number); if (state) { state.drawn = state.drawn.filter((x) => x !== d.number); render(); } },
@@ -222,11 +239,8 @@
     'new-round'() { pending.clear(); queue.length = 0; T.toast('Nuova mano! Tombolone azzerato'); },
     display(cmd) {
       if (cmd.type === 'qr') $('#ov-qr').classList.toggle('hidden', cmd.value === 'off' ? true : cmd.value === 'on' ? false : !$('#ov-qr').classList.contains('hidden'));
-      if (cmd.type === 'message') {
-        if (cmd.value) { $('#msg-text').textContent = cmd.value; $('#ov-msg').classList.remove('hidden'); }
-        else $('#ov-msg').classList.add('hidden');
-      }
-      if (cmd.type === 'hideOverlay') ['#ov-qr', '#ov-msg', '#ov-prize'].forEach((s) => $(s).classList.add('hidden'));
+      if (cmd.type === 'message') showMessage(cmd.value);
+      if (cmd.type === 'hideOverlay') { ['#ov-qr', '#ov-prize'].forEach((s) => $(s).classList.add('hidden')); showMessage(null); }
       if (cmd.type === 'toggleSidebarQr') $('#qr-box').classList.toggle('hidden');
       if (cmd.type === 'reload') location.reload();
     },

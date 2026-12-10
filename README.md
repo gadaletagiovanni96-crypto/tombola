@@ -43,6 +43,9 @@ Generate in **serie da 6** come quelle vere: 3 righe × 9 colonne, 5 numeri per 
 La cartella e i segnalini sono salvati sia sul telefono sia sul server: riaprendo il link tutto torna com'era. Da un altro telefono si rientra con **numero cartella + PIN** (nell'ingranaggio ⚙️ della pagina del ragazzo).
 Se un ragazzo perde il PIN, in regia (*Giocatori e cartelle*) c'è l'elenco con nome, cartella e PIN, con ricerca per nome o numero di cartella.
 
+### Messaggi sul proiettore
+Dalla regia, *💬 Messaggio*: si scrive il testo (o si sceglie una frase pronta) e lo si manda al tombolone. Finché è visibile, in cima alla regia c'è una striscia gialla con **✕ Togli messaggio** per toglierlo. Il tombolone resta a schermo intero e un proiettore che si ricarica mostra di nuovo il messaggio ancora attivo.
+
 ### Personalizzazione
 Dal menu 🎨 *Personalizza* (tombolone o regia): titolo, sottotitolo, logo e tema (Parrocchia, Tradizionale, Natale, Avvento, Estate, Primavera, Sera), tutti sobri e leggibili anche col proiettore. Valgono per tombolone, telefoni e PDF.
 

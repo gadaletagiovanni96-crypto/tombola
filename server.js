@@ -62,6 +62,7 @@ function publicState(game) {
     id: game._id,
     round: game.round,
     partita: game.partita,
+    message: game.message || null,
     drawn: game.drawn,
     mode: s.mode,
     auto: !!game.auto,
@@ -459,8 +460,15 @@ app.post('/api/games/:id/display', loadGame, admin, (req, res) => {
   const cmd = req.body || {};
   const allowed = ['qr', 'message', 'reload', 'hideOverlay', 'toggleSidebarQr'];
   if (!allowed.includes(cmd.type)) return res.status(400).json({ error: 'Comando non valido' });
-  io.to(req.game._id).emit('display', { type: cmd.type, value: cmd.value === undefined ? null : String(cmd.value).slice(0, 200) });
-  res.json({ ok: true });
+  const value = cmd.value === undefined || cmd.value === null ? null : String(cmd.value).trim().slice(0, 200);
+  // il messaggio resta memorizzato: un proiettore che si ricarica lo mostra di nuovo, la regia sa se è visibile
+  if (cmd.type === 'message' || cmd.type === 'hideOverlay') {
+    req.game.message = cmd.type === 'message' && value ? value : null;
+    store.save(req.game);
+  }
+  io.to(req.game._id).emit('display', { type: cmd.type, value });
+  if (cmd.type === 'message' || cmd.type === 'hideOverlay') broadcast(req.game);
+  res.json({ ok: true, message: req.game.message || null });
 });
 
 // nuova mano: stesse cartelle, numeri e premi azzerati

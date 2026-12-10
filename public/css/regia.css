@@ -175,3 +175,27 @@ html:has(body.regia) { background: #f3f4f6; }
 .kv { display: grid; grid-template-columns: auto 1fr; gap: .5rem 1rem; align-items: center; font-size: .95rem; }
 .kv .v { font-family: ui-monospace, Menlo, Consolas, monospace; font-weight: 700; letter-spacing: .1em; }
 #v-out .cartella { max-width: 720px; margin-inline: auto; }
+
+/* messaggio sul proiettore: striscia sempre visibile finché è mostrato */
+.msg-live {
+  flex-basis: 100%; display: flex; align-items: center; gap: .6rem; flex-wrap: wrap;
+  background: #fffbeb; border: 1px solid #fcd34d; border-radius: 10px; padding: .45rem .6rem .45rem .9rem;
+}
+.msg-live-lbl { font-size: .85rem; color: var(--r-warn); font-weight: 700; white-space: nowrap; }
+.msg-live-text { flex: 1; min-width: 8rem; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.topbar #btn-msg.on { box-shadow: inset 0 0 0 2px #f59e0b; background: #fffbeb; }
+
+/* finestra messaggio */
+.msg-modal textarea {
+  width: 100%; min-height: 5.5em; resize: vertical; font: inherit; font-size: 1.1rem; padding: .7em .8em;
+  border: 1px solid #d1d5db; border-radius: 10px; background: #fff; color: var(--r-text);
+}
+.msg-modal textarea:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 20%, transparent); }
+.msg-presets { display: flex; flex-wrap: wrap; gap: .4rem; margin: .6rem 0 .2rem; }
+.msg-presets button { background: var(--r-soft); color: var(--r-text); box-shadow: inset 0 0 0 1px var(--r-border); font-weight: 500; }
+.msg-preview { margin-top: .8rem; border-radius: 12px; padding: 1rem; text-align: center; font-family: var(--font-title); font-size: 1.4rem;
+  background: var(--panel-solid); color: var(--text); box-shadow: inset 0 0 0 3px var(--accent); min-height: 3.2rem; overflow-wrap: anywhere; }
+.msg-preview:empty::before { content: "Anteprima del messaggio"; opacity: .4; font-family: system-ui, sans-serif; font-size: 1rem; }
+.regia .modal { background: #fff; color: var(--r-text); }
+.regia .modal h2 { font-size: 1.25rem; }
+.regia button.ghost { background: #fff; color: var(--r-text); box-shadow: inset 0 0 0 1px #d1d5db; }

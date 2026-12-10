@@ -51,6 +51,37 @@
     setTimeout(() => el.remove(), ms);
   };
 
+  /**
+   * Finestra di conferma dentro la pagina (al posto di confirm/prompt del browser,
+   * che fanno uscire dallo schermo intero il tombolone aperto dalla stessa finestra).
+   * opt: { title, text, items: [testi a elenco], ok, cancel, danger }  →  Promise<boolean>
+   */
+  T.confirm = function (opt) {
+    if (typeof opt === 'string') opt = { text: opt };
+    return new Promise((resolve) => {
+      const bg = document.createElement('div');
+      bg.className = 'modal-bg';
+      bg.innerHTML = `<div class="modal dialog" role="dialog" aria-modal="true">
+        ${opt.title ? `<h2>${T.esc(opt.title)}</h2>` : ''}
+        ${opt.text ? `<p>${T.esc(opt.text)}</p>` : ''}
+        ${opt.items ? `<ul>${opt.items.map((i) => `<li>${T.esc(i)}</li>`).join('')}</ul>` : ''}
+        <div class="dialog-actions">
+          <button type="button" class="ghost" data-r="0">${T.esc(opt.cancel || 'Annulla')}</button>
+          <button type="button" class="${opt.danger ? 'danger' : ''}" data-r="1">${T.esc(opt.ok || 'Conferma')}</button>
+        </div></div>`;
+      const close = (r) => { bg.remove(); document.removeEventListener('keydown', onKey, true); resolve(r); };
+      const onKey = (e) => {
+        if (e.key === 'Escape') { e.preventDefault(); close(false); }
+        if (e.key === 'Enter') { e.preventDefault(); close(true); }
+      };
+      bg.addEventListener('click', (e) => { if (e.target === bg) close(false); });
+      bg.querySelectorAll('[data-r]').forEach((b) => (b.onclick = () => close(b.dataset.r === '1')));
+      document.addEventListener('keydown', onKey, true);
+      document.body.appendChild(bg);
+      bg.querySelector('[data-r="1"]').focus();
+    });
+  };
+
   T.esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
   T.logoUrl = (id, cfg) => (cfg && cfg.logoVersion ? `/api/games/${id}/logo?v=${cfg.logoVersion}` : '');
