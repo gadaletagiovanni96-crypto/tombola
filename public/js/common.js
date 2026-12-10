@@ -122,8 +122,15 @@
     });
     el.querySelectorAll('.rs').forEach((rs) => {
       const k = counts[rs.dataset.row];
-      rs.classList.toggle('win', k >= 2);
-      rs.innerHTML = k >= 2 ? `${k}<small>${T.ROW_LABEL[k]}</small>` : `${k}<small>/5</small>`;
+      const won = opts.rowsWon ? opts.rowsWon[rs.dataset.row] : 0; // premio già vinto dalla riga
+      // con la regola delle righe, la riga che ha vinto non può fare il premio subito successivo
+      const blocked = opts.rowRule && won && k === won + 1;
+      rs.classList.toggle('win', k >= 2 && k > won && !blocked);
+      rs.classList.toggle('awarded', !!won);
+      rs.title = won ? `Questa riga ha già vinto: ${T.ROW_LABEL[won]}` : '';
+      let main = k >= 2 ? `${k}<small>${T.ROW_LABEL[k]}</small>` : `${k}<small>/5</small>`;
+      if (blocked) main = `${k}<small>no ${T.ROW_LABEL[k].toLowerCase()}</small>`;
+      rs.innerHTML = main + (won ? `<small class="trophy">🏆 ${T.ROW_LABEL[won]}</small>` : '');
     });
     const total = counts.reduce((a, b) => a + b, 0);
     el.classList.toggle('tombola', total === 15);

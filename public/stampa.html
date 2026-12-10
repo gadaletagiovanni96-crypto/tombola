@@ -60,8 +60,6 @@
   const id = T.gameId();
   const q = new URLSearchParams(location.search);
   const $ = (s) => document.querySelector(s);
-  // giocatore che vuole la propria cartella su carta
-  if (q.get('t')) { location.replace(`/api/games/${id}/player/${q.get('t')}/pdf`); return; }
   const key = T.getKey(id);
   if (!key) { location.href = `/g/${id}`; return; }
   $('#back').href = `/regia/${id}`;

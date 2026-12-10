@@ -69,8 +69,13 @@
     // premi
     const won = {};
     state.prizes.forEach((p) => { (won[p.type] = won[p.type] || []).push(p.card); });
-    $('#prizes').innerHTML = state.enabledPrizes.map((p) => `<span class="pz ${won[p] ? 'won' : ''} ${state.nextPrize === p ? 'next' : ''}">
-      ${T.PRIZE_LABEL[p]}${won[p] ? ' · n° ' + won[p].join(', ') : ''}</span>`).join('');
+    $('#prizes').innerHTML = state.enabledPrizes.map((p) => {
+      const tot = (state.prizeCount && state.prizeCount[p]) || 1;
+      const n = won[p] ? won[p].length : 0;
+      const done = n >= tot;
+      return `<span class="pz ${done ? 'won' : ''} ${state.nextPrize === p ? 'next' : ''}">
+      ${T.PRIZE_LABEL[p]}${tot > 1 ? ` ${n}/${tot}` : ''}${won[p] ? ' · n° ' + won[p].join(', ') : ''}</span>`;
+    }).join('');
     // toolbar
     if (isAdmin) {
       document.querySelectorAll('#mode button').forEach((b) => b.classList.toggle('on', b.dataset.mode === state.mode));
@@ -145,7 +150,7 @@
     if (animating) { prizeQueue.unshift(p); setTimeout(nextPrize, 500); return; }
     showingPrize = true;
     $('#pz-type').textContent = T.PRIZE_LABEL[p.type] + '!';
-    $('#pz-who').textContent = `Cartella n° ${p.card}${p.name ? ' · ' + p.name : ''}`;
+    $('#pz-who').textContent = `Cartella n° ${p.card}${p.row !== undefined && p.row !== null ? ' · riga ' + (p.row + 1) : ''}${p.name ? ' · ' + p.name : ''}`;
     $('#ov-prize').classList.remove('hidden');
     if (state && state.config.voice) T.speak(`${T.PRIZE_LABEL[p.type]}! Cartella numero ${p.card}`);
     if (p.type === 'tombola' || p.type === 'tombolino') confetti(4000);
@@ -249,7 +254,6 @@
     undrawn(d) { pending.delete(d.number); if (state) { state.drawn = state.drawn.filter((x) => x !== d.number); render(); } },
     prize(p) { showPrize(p); },
     'new-round'() { pending.clear(); queue.length = 0; T.toast('Nuova mano! Tombolone azzerato'); },
-    'claim-public'(c) { T.toast(`📣 ${c.name || 'Un giocatore'} chiama ${c.prize ? T.PRIZE_LABEL[c.prize] || c.prize : 'vincita'} (cartella ${c.cards.join(', ')})`, 6000); },
     display(cmd) {
       if (cmd.type === 'qr') $('#ov-qr').classList.toggle('hidden', cmd.value === 'off' ? true : cmd.value === 'on' ? false : !$('#ov-qr').classList.contains('hidden'));
       if (cmd.type === 'message') {

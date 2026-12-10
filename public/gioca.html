@@ -26,17 +26,29 @@
   .live .prev b { min-width: 1.9rem; height: 1.9rem; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; background: var(--cell); color: var(--cell-text); font-size: .85rem; }
   .live .smorfia { color: var(--muted); font-style: italic; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .live .cnt { text-align: right; font-size: .8rem; color: var(--muted); }
-  .prizes { display: flex; gap: .3rem; flex-wrap: wrap; padding: .6rem .9rem 0; }
-  .prizes span { font-size: .78rem; font-weight: 700; padding: .25em .6em; border-radius: 999px; background: var(--panel); color: var(--muted); }
-  .prizes span.won { background: var(--drawn); color: var(--drawn-text); }
-  .prizes span.next { box-shadow: inset 0 0 0 2px var(--accent); color: var(--text); }
-  main { padding: .8rem; max-width: 1100px; margin: 0 auto; }
-  .alert { margin: .7rem .8rem 0; padding: .8rem 1rem; border-radius: 14px; background: var(--accent); color: var(--accent-text); font-weight: 700; display: flex; align-items: center; gap: .6rem; }
-  .alert.win { background: #2e7d32; color: #fff; animation: pulse 1.2s infinite; }
-  .actions { display: flex; flex-wrap: wrap; gap: .5rem; justify-content: center; margin: 1rem 0; }
-  .pinbox { text-align: center; font-size: .9rem; color: var(--muted); margin: .5rem 0 1.5rem; }
-  .pinbox b { color: var(--text); font-size: 1.1rem; }
-  .pinbox #me-pin, .pinbox #me-card { letter-spacing: .12em; }
+  .live .np { font-size: .78rem; color: var(--muted); }
+  .live .np b { color: var(--accent); }
+  .live .gear { background: transparent; color: var(--text); font-size: 1.3rem; padding: .3em .4em; }
+  main { padding: .8rem; max-width: 760px; margin: 0 auto; }
+  .alert { margin: .7rem .8rem 0; padding: .7rem 1rem; border-radius: 14px; background: var(--accent); color: var(--accent-text); font-weight: 700; }
+  .alert.win { background: #3f7d4a; color: #fff; }
+  .alert small { display: block; font-weight: 500; margin-top: .25rem; opacity: .95; }
+  .foot { text-align: center; font-size: .8rem; color: var(--muted); margin: .9rem 0 1.2rem; }
+  .foot button { background: transparent; color: var(--accent); padding: .2em .4em; font-size: .85rem; text-decoration: underline; }
+  .hl-last { display: none; }
+  /* telefono in orizzontale: solo la cartella, a tutto schermo */
+  @media (orientation: landscape) and (max-height: 560px) {
+    .p-head, .live, #alert, .foot, .offline { display: none !important; }
+    main { padding: 0; max-width: none; }
+    .cards-list { display: block; }
+    .cartella { height: 100dvh; border-radius: 0; border-width: 0; padding: .35rem .5rem calc(.35rem + env(safe-area-inset-bottom)); display: flex; flex-direction: column; box-shadow: none; }
+    .cartella-head { padding: 0 .2rem .3rem; }
+    .cartella-grid { flex: 1; grid-template-rows: repeat(3, 1fr); }
+    .cartella-grid .c { aspect-ratio: auto; font-size: min(15vh, 6.2vw); }
+    .cartella-grid .rs { font-size: min(5vh, 2.4vw); }
+    .hl-last { display: inline-flex; align-items: center; gap: .4em; font-size: 1rem; }
+    .hl-last b { min-width: 2em; height: 2em; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; background: var(--drawn); color: var(--drawn-text); }
+  }
   .count-pick { display: grid; grid-template-columns: repeat(6, 1fr); gap: .4rem; }
   .count-pick button { padding: .8em 0; font-size: 1.2rem; background: var(--panel); color: var(--text); box-shadow: inset 0 0 0 2px rgba(255,255,255,.15); }
   .count-pick button.sel { background: var(--accent); color: var(--accent-text); }
@@ -79,27 +91,21 @@
       <div class="smorfia" id="smorfia">In attesa della prima estrazione…</div>
       <div class="prev" id="prev"></div>
     </div>
-    <div class="cnt"><b id="cnt">0</b>/90</div>
+    <div class="cnt"><b id="cnt">0</b>/90<div class="np" id="np"></div></div>
+    <button class="gear" id="btn-opts" aria-label="Opzioni">⚙️</button>
   </div>
-  <div class="prizes" id="prizes"></div>
   <div id="alert"></div>
   <main>
     <div class="cards-list" id="cards"></div>
-    <div class="actions">
-      <button id="btn-claim">📣 Chiama la vincita</button>
-      <a class="btn ghost" id="btn-print" target="_blank">🖨️ Scarica / stampa</a>
-      <button class="ghost" id="btn-opts">⚙️ Opzioni</button>
-    </div>
-    <div class="pinbox">
-      Ciao <b id="me-name"></b>! La tua cartella è salvata su questo telefono.<br>
-      Per rientrare da un altro dispositivo: cartella n° <b id="me-card"></b> · PIN <b id="me-pin"></b>
-    </div>
+    <p class="foot">Gira il telefono in orizzontale per vedere solo la cartella
+      <button id="btn-land">a tutto schermo</button></p>
   </main>
 </section>
 
 <script src="/socket.io/socket.io.js"></script>
 <script src="/js/common.js"></script>
 <script src="/js/smorfia.js"></script>
+<script src="/js/rules.js"></script>
 <script src="/js/gioca.js"></script>
 </body>
 </html>

@@ -8,6 +8,7 @@ const QRCode = require('qrcode');
 const { generateSeries, checkCard, PRIZES, rnd, shuffle } = require('./lib/cards');
 const { createStore } = require('./lib/store');
 const { cardsPdf } = require('./lib/pdf');
+const RULES = require('./public/js/rules');
 
 const PORT = process.env.PORT || 3000;
 const MAX_CARDS = 1200; // 200 serie
@@ -41,9 +42,16 @@ function enabledPrizes(game) {
   return PRIZES.filter((p) => p !== 'tombolino' || game.settings.tombolino);
 }
 
+function prizeCount(game, type) {
+  const c = game.settings.prizeCount || {};
+  return Math.max(1, parseInt(c[type], 10) || 1);
+}
+
+// premio in palio: il primo tipo che non ha ancora tutti i suoi vincitori
 function nextPrize(game) {
-  const won = new Set(game.prizes.map((p) => p.type));
-  return enabledPrizes(game).find((p) => !won.has(p)) || null;
+  const won = {};
+  game.prizes.forEach((p) => { won[p.type] = (won[p.type] || 0) + 1; });
+  return enabledPrizes(game).find((p) => (won[p] || 0) < prizeCount(game, p)) || null;
 }
 
 /** Stato pubblico (senza dati riservati) inviato a tombolone e giocatori. */
@@ -57,7 +65,9 @@ function publicState(game) {
     mode: s.mode,
     auto: !!game.auto,
     autoInterval: s.autoInterval,
-    prizes: game.prizes.map(({ type, card, name, at, ts }) => ({ type, card, name, at, ts })),
+    prizes: game.prizes.map(({ type, card, row, name, at, ts }) => ({ type, card, row, name, at, ts })),
+    rowRule: !!s.rowRule,
+    prizeCount: Object.fromEntries(enabledPrizes(game).map((p) => [p, prizeCount(game, p)])),
     nextPrize: nextPrize(game),
     enabledPrizes: enabledPrizes(game),
     joinOpen: s.joinOpen,
@@ -132,6 +142,8 @@ function newGame(title) {
       smorfia: false,
       voice: false,
       tombolino: false,
+      rowRule: false, // regola delle righe: dopo l'ambo la stessa riga non fa terno ma quaterna, ecc.
+      prizeCount: { ambo: 1, terno: 1, quaterna: 1, cinquina: 1, tombola: 1, tombolino: 1 },
     },
   };
   ensureCards(g, 6);
@@ -313,26 +325,6 @@ app.post('/api/games/:id/recover', loadGame, (req, res) => {
   res.json(playerView(game, card.owner));
 });
 
-app.post('/api/games/:id/claim', loadGame, (req, res) => {
-  const game = req.game;
-  const p = game.players[req.body.token];
-  if (!p) return res.status(404).json({ error: 'Giocatore non trovato' });
-  const claim = { id: shortId(8), cards: p.cards, name: p.name, prize: String(req.body.prize || ''), ts: now(), round: game.round };
-  game.claims.push(claim);
-  game.claims = game.claims.slice(-50);
-  store.save(game);
-  io.to(`admin:${game._id}`).emit('claim', claim);
-  io.to(game._id).emit('claim-public', { name: p.name, cards: p.cards, prize: claim.prize });
-  res.json({ ok: true });
-});
-
-// cartelle stampabili del singolo giocatore (chi preferisce la carta)
-app.get('/api/games/:id/player/:token/print', loadGame, (req, res) => {
-  const p = req.game.players[req.params.token];
-  if (!p) return res.status(404).json({ error: 'Giocatore non trovato' });
-  res.json({ state: publicState(req.game), cards: p.cards.map((n) => ({ n, rows: req.game.cards[n - 1].rows, name: p.name })) });
-});
-
 // ---------------------------------------------------------------- API di regia
 app.get('/api/games/:id/admin', loadGame, admin, (req, res) => {
   const g = req.game;
@@ -343,7 +335,6 @@ app.get('/api/games/:id/admin', loadGame, admin, (req, res) => {
     paper: g.cards.filter((c) => c.paper).map((c) => ({ n: c.n, label: c.label || '' })),
     paperLots: g.paperLots,
     partita: g.partita,
-    claims: g.claims.filter((c) => c.round === g.round),
     drawnAt: g.drawnAt,
     regiaPin: g.regiaPin,
     history: g.history.map((h) => ({ round: h.round, partita: h.partita, prizes: h.prizes, count: h.drawn.length })),
@@ -378,7 +369,11 @@ app.post('/api/games/:id/settings', loadGame, admin, wrap(async (req, res) => {
     if (s.mode === 'manuale') stopAuto(req.game, false);
   }
   if (b.autoInterval !== undefined) s.autoInterval = Math.min(60, Math.max(4, parseInt(b.autoInterval, 10) || 8));
-  for (const k of ['joinOpen', 'smorfia', 'voice', 'tombolino']) if (typeof b[k] === 'boolean') s[k] = b[k];
+  for (const k of ['joinOpen', 'smorfia', 'voice', 'tombolino', 'rowRule']) if (typeof b[k] === 'boolean') s[k] = b[k];
+  if (b.prizeCount && typeof b.prizeCount === 'object') {
+    s.prizeCount = s.prizeCount || {};
+    for (const p of PRIZES) if (b.prizeCount[p] !== undefined) s.prizeCount[p] = Math.min(20, Math.max(1, parseInt(b.prizeCount[p], 10) || 1));
+  }
   if (b.logo === null) { s.logo = null; s.logoVersion = now(); }
   if (typeof b.logo === 'string') {
     if (!/^data:image\/(png|jpeg|webp|gif|svg\+xml);base64,/.test(b.logo) || b.logo.length > 1500000) {
@@ -399,7 +394,11 @@ app.get('/api/games/:id/verify/:card', loadGame, admin, (req, res) => {
   if (!card || (!card.owner && !card.paper)) return res.status(404).json({ error: `La cartella n° ${req.params.card} non è in gioco` });
   const owner = card.owner ? g.players[card.owner] : null;
   const { rows: rowInfo, ...result } = checkCard(card.rows, g.drawn);
+  const options = RULES.rowOptions(n, rowInfo.map((r) => r.count), g.prizes, !!g.settings.rowRule, rowInfo.map((r) => r.reachedAt));
   res.json({
+    rowRule: !!g.settings.rowRule,
+    options,
+    rowsWon: RULES.rowLevels(n, g.prizes),
     n,
     rows: card.rows,
     rowInfo,
@@ -421,11 +420,26 @@ app.post('/api/games/:id/prize', loadGame, admin, (req, res) => {
   if (!card) return res.status(404).json({ error: 'Cartella inesistente' });
   const owner = card.owner ? g.players[card.owner] : null;
   const prize = { type, card: n, name: owner ? owner.name : card.label || '', at: g.drawn.length, ts: now() };
+  if (RULES.ROW_PRIZES[type]) {
+    // premio di riga: si registra la riga, controllando la regola delle righe se attiva
+    const { rows: info } = checkCard(card.rows, g.drawn);
+    const opts = RULES.rowOptions(n, info.map((r) => r.count), g.prizes, !!g.settings.rowRule, info.map((r) => r.reachedAt))[type];
+    let row = req.body.row === undefined || req.body.row === null ? null : parseInt(req.body.row, 10);
+    if (row === null) {
+      const ok = opts.filter((o) => o.ok).sort((a, b) => a.at - b.at);
+      if (!ok.length) return res.status(400).json({ error: `Nessuna riga valida per ${type}${opts[0] ? ': ' + opts[0].reason : ''}` });
+      row = ok[0].row;
+    }
+    const opt = opts.find((o) => o.row === row);
+    if (!opt || !opt.ok) return res.status(400).json({ error: `Riga ${row + 1}: ${opt ? opt.reason : 'non ha abbastanza numeri'}` });
+    prize.row = row;
+  }
   g.prizes.push(prize);
   // con la tombola si ferma l'estrazione automatica (a meno che non si giochi il tombolino)
   if ((type === 'tombola' && !g.settings.tombolino) || type === 'tombolino') stopAuto(g, false);
   store.save(g);
   io.to(g._id).emit('prize', prize);
+  io.to(`admin:${g._id}`).emit('players-changed');
   broadcast(g);
   res.json({ ok: true });
 });
@@ -534,14 +548,6 @@ app.get('/api/games/:id/pdf', loadGame, admin, (req, res) => {
   if (req.query.allPaper) list = g.cards.filter((c) => c.paper).map((c) => c.n);
   const cards = list.map((n) => ({ n, rows: g.cards[n - 1].rows, name: g.cards[n - 1].label || '' }));
   sendPdf(res, g, cards, req.query.perPage, `cartelle-${g._id}-partita${g.partita}`);
-});
-
-app.get('/api/games/:id/player/:token/pdf', loadGame, (req, res) => {
-  const g = req.game;
-  const p = g.players[req.params.token];
-  if (!p) return res.status(404).json({ error: 'Giocatore non trovato' });
-  const cards = p.cards.map((n) => ({ n, rows: g.cards[n - 1].rows, name: p.name }));
-  sendPdf(res, g, cards, req.query.perPage, `mie-cartelle-${g._id}`);
 });
 
 // cartelle di carta: si riservano le prossime N cartelle libere e si stampano

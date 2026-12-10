@@ -38,3 +38,26 @@ assert.ok(r.achievements.cinquina);
 r = checkCard(card, card.flat().filter(Boolean));
 assert.ok(r.achievements.tombola);
 console.log('OK: 2000 serie valide, verifica vincite corretta');
+
+// ---- regola delle righe
+const RULES = require('../public/js/rules');
+// riga 0 ha già vinto l'ambo
+const prizes = [{ type: 'ambo', card: 7, row: 0 }];
+// riga 0 con 3 numeri: senza regola può fare terno, con la regola no
+assert.ok(RULES.rowCan('terno', 3, 2, false).ok);
+assert.ok(!RULES.rowCan('terno', 3, 2, true).ok);
+// riga 0 con 4 numeri: con la regola può fare quaterna
+assert.ok(RULES.rowCan('quaterna', 4, 2, true).ok);
+// dopo il terno niente quaterna, sì cinquina
+assert.ok(!RULES.rowCan('quaterna', 4, 3, true).ok);
+assert.ok(RULES.rowCan('cinquina', 5, 3, true).ok);
+// la stessa riga non vince due volte l'ambo
+assert.ok(!RULES.rowCan('ambo', 3, 2, true).ok);
+// un'altra riga della stessa cartella può fare di nuovo ambo, o terno
+let o = RULES.rowOptions(7, [3, 2, 3], prizes, true);
+assert.deepStrictEqual(o.ambo.filter((x) => x.ok).map((x) => x.row), [1, 2]);
+assert.deepStrictEqual(o.terno.filter((x) => x.ok).map((x) => x.row), [2]);
+assert.ok(/niente terno, può fare la quaterna/.test(o.terno.find((x) => x.row === 0).reason));
+o = RULES.rowOptions(7, [3, 2, 3], prizes, false);
+assert.deepStrictEqual(o.terno.filter((x) => x.ok).map((x) => x.row), [0, 2]);
+console.log('OK: regola delle righe');

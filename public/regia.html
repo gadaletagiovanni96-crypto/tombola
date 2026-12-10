@@ -26,6 +26,13 @@
   .ach .it { display: flex; align-items: center; gap: .6rem; padding: .55rem .7rem; border-radius: 12px; background: var(--panel); flex-wrap: wrap; }
   .ach .it.ok { box-shadow: inset 0 0 0 2px #4caf50; }
   .ach .it.late { box-shadow: inset 0 0 0 2px #ff9800; }
+  .ach .it.blocked { opacity: .75; box-shadow: inset 0 0 0 2px #b0a090; }
+  .ach .it .opts { display: grid; gap: .3rem; flex: 1 1 100%; }
+  .ach .it .opt { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; font-size: .9rem; }
+  .ach .it .opt span { flex: 1; color: var(--muted); }
+  .ach .it .opt.no span { text-decoration: none; font-style: italic; }
+  #pcount label { margin: 0; display: flex; align-items: center; gap: .3rem; color: var(--text); }
+  #pcount input { width: 3.6em; padding: .3em .4em; }
   .ach .it b { font-size: 1.1rem; min-width: 6.5em; }
   .ach .it small { color: var(--muted); flex: 1; }
   .verdict { font-size: 1.3rem; font-weight: 800; padding: .7rem 1rem; border-radius: 12px; margin-top: .8rem; text-align: center; }
@@ -99,15 +106,15 @@
     <div class="mini" id="mini"></div>
   </section>
 
-  <!-- CHIAMATE -->
-  <section class="panel">
-    <h2>📣 Chiamate dai telefoni</h2>
-    <div class="list" id="claims"><p class="muted">Nessuna chiamata.</p></div>
-  </section>
-
   <!-- PREMI -->
   <section class="panel">
     <h2>🏆 Premi · partita <span id="partita">1</span></h2>
+    <label class="switch" style="margin-top:0"><input type="checkbox" id="rowrule"> <b>Regola delle righe</b></label>
+    <p class="muted" style="margin:.1rem 0 .6rem;font-size:.85rem">Una riga che ha vinto un premio non può vincere il premio successivo ma quello dopo
+      (dopo l'ambo niente terno, sì quaterna; dopo il terno niente quaterna, sì cinquina…). Le altre righe restano libere:
+      possono rifare ambo oppure il giocatore può non ritirarlo e puntare al terno.</p>
+    <div style="margin-bottom:.8rem"><b style="font-size:.95rem">Quanti premi per tipo</b>
+      <div class="row" id="pcount" style="margin-top:.4rem"></div></div>
     <div class="list" id="prizes"></div>
     <div class="row" style="margin-top:.8rem">
       <button class="ghost" id="btn-round">🔄 Nuova mano (stesse cartelle)</button>
@@ -127,6 +134,7 @@
 <script src="/socket.io/socket.io.js"></script>
 <script src="/js/common.js"></script>
 <script src="/js/smorfia.js"></script>
+<script src="/js/rules.js"></script>
 <script src="/js/regia.js"></script>
 </body>
 </html>

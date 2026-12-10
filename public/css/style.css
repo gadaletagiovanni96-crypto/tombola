@@ -124,11 +124,12 @@ label { display: block; font-size: .9em; color: var(--muted); margin: .6em 0 .25
   border-right: 1px solid var(--card-line); border-bottom: 1px solid var(--card-line);
   font-weight: 800; font-size: clamp(14px, 5.6cqi, 44px); font-variant-numeric: tabular-nums;
 }
+.cartella-grid .c.n { container-type: size; }
 .cartella-grid .c.last-row { border-bottom: 0; }
 .cartella-grid .c.empty { background: repeating-linear-gradient(45deg, transparent 0 6px, color-mix(in srgb, var(--card-line) 14%, transparent) 6px 8px); }
 .cartella-grid .c.n { cursor: pointer; }
 .cartella-grid .c.covered::after {
-  content: ""; position: absolute; inset: 9%; border-radius: 50%;
+  content: ""; position: absolute; top: 50%; left: 50%; translate: -50% -50%; width: 84cqmin; height: 84cqmin; border-radius: 50%;
   background: var(--cover);
   opacity: .78; animation: coverIn .18s ease-out;
 }
@@ -145,6 +146,8 @@ label { display: block; font-size: .9em; color: var(--muted); margin: .6em 0 .25
 .cartella-grid .rs.last-row { border-bottom: 0; }
 .cartella-grid .rs small { font-size: .62em; letter-spacing: .02em; text-transform: uppercase; }
 .cartella-grid .rs.win { background: var(--cover); color: #fff; animation: pulse 1.2s ease-in-out infinite; }
+.cartella-grid .rs .trophy { font-size: .5em; text-transform: none; white-space: nowrap; }
+.cartella-grid .rs.awarded:not(.win) { background: color-mix(in srgb, var(--accent) 18%, transparent); }
 .cartella-grid .c.rowwin:not(.empty) { background: color-mix(in srgb, var(--cover) 16%, transparent); }
 .cartella.tombola { box-shadow: 0 0 0 4px var(--cover), 0 0 40px var(--cover); }
 @keyframes coverIn { from { transform: scale(.3); opacity: 0; } }

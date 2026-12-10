@@ -88,10 +88,6 @@
     T.addRecent({ id, title: state.config.title, admin: false });
     $('#join').classList.add('hidden');
     $('#game').classList.remove('hidden');
-    $('#me-name').textContent = me.name || 'giocatore';
-    $('#me-card').textContent = me.cards[0].n;
-    $('#me-pin').textContent = me.pin;
-    $('#btn-print').href = `/api/games/${id}/player/${me.token}/pdf`;
     buildCards();
     render();
     connect();
@@ -110,6 +106,10 @@
         label: me.name,
         onToggle: (n) => toggle(card.n, n),
       });
+      // in orizzontale l'intestazione della cartella mostra anche l'ultimo numero uscito
+      const hl = document.createElement('span');
+      hl.className = 'hl-last';
+      el.querySelector('.cartella-head').appendChild(hl);
       cardEls[card.n] = el;
       box.appendChild(el);
     });
@@ -141,14 +141,32 @@
       });
       if (changed) { me.coveredTs = Date.now(); saveLocal(); syncServer(); }
     }
-    let best = null;
-    let bestCard = null;
-    const order = ['ambo', 'terno', 'quaterna', 'cinquina', 'tombola'];
+    const np = state.nextPrize;
+    const alerts = [];
     me.cards.forEach((c) => {
-      const r = cardEls[c.n].update({ covered: coveredSet(c.n), drawn, showHints: opts.hints });
-      const b = T.bestResult(r.counts);
-      if (b && (!best || order.indexOf(b) > order.indexOf(best))) { best = b; bestCard = c.n; }
+      const rowsWon = RULES.rowLevels(c.n, state.prizes);
+      const r = cardEls[c.n].update({ covered: coveredSet(c.n), drawn, showHints: opts.hints, rowsWon, rowRule: state.rowRule });
+      if (!np) return;
+      if (RULES.ROW_PRIZES[np]) {
+        const o = RULES.rowOptions(c.n, r.counts, state.prizes, state.rowRule)[np];
+        const ok = o.filter((x) => x.ok);
+        if (ok.length) {
+          let tip = '';
+          // con la regola delle righe: ritirare l'ambo blocca il terno su quella riga
+          if (state.rowRule && np !== 'cinquina') {
+            tip = `<small>Se lo ritiri, quella riga non potrà fare ${RULES.ART[RULES.ROW_PRIZES[np] + 1]} (potrà fare ${RULES.ART[RULES.ROW_PRIZES[np] + 2] || 'la tombola'}). Puoi anche aspettare e puntare più in alto.</small>`;
+          }
+          alerts.push(`<div class="alert win">🎉 ${T.PRIZE_LABEL[np].toUpperCase()} sulla riga ${ok.map((x) => x.row + 1).join(' e ')}! Vai dalla regia con la cartella n° ${c.n}${tip}</div>`);
+        } else if (state.rowRule) {
+          o.filter((x) => x.count >= RULES.ROW_PRIZES[np] && x.won).forEach((x) => alerts.push(`<div class="alert">Riga ${x.row + 1}: ${T.esc(x.reason)}</div>`));
+        }
+      } else if (r.total === 15) {
+        alerts.push(`<div class="alert win">🎉 TOMBOLA! Vai dalla regia con la cartella n° ${c.n}</div>`);
+      }
     });
+    const myWins = state.prizes.filter((p) => me.cards.some((c) => c.n === p.card));
+    if (myWins.length) alerts.unshift(`<div class="alert win">🏆 Hai vinto: ${myWins.map((p) => T.PRIZE_LABEL[p.type] + (p.row !== undefined && p.row !== null ? ` (riga ${p.row + 1})` : '')).join(', ')}</div>`);
+    $('#alert').innerHTML = alerts.join('');
     // barra in alto
     const last = state.drawn[state.drawn.length - 1];
     const ball = $('#ball');
@@ -161,32 +179,19 @@
     $('#smorfia').textContent = last ? (state.config.smorfia ? `${last} · ${SMORFIA[last]}` : `Uscito il ${last}`) : 'In attesa della prima estrazione…';
     $('#prev').innerHTML = state.drawn.slice(-8, -1).reverse().map((n) => `<b>${n}</b>`).join('');
     $('#cnt').textContent = state.drawn.length;
-    const won = {};
-    state.prizes.forEach((p) => { (won[p.type] = won[p.type] || []).push(p.card); });
-    $('#prizes').innerHTML = state.enabledPrizes.map((p) => `<span class="${won[p] ? 'won' : ''} ${state.nextPrize === p ? 'next' : ''}">${T.PRIZE_LABEL[p]}${won[p] ? ' ✓' : ''}</span>`).join('');
-    // avviso: hai raggiunto il premio in palio?
-    const myWins = state.prizes.filter((p) => me.cards.some((c) => c.n === p.card));
-    let html = '';
-    if (myWins.length) html += `<div class="alert win">🏆 Hai vinto: ${myWins.map((p) => `${T.PRIZE_LABEL[p.type]} (cartella ${p.card})`).join(', ')}!</div>`;
-    const np = state.nextPrize;
-    const lvl = { ambo: 2, terno: 3, quaterna: 4, cinquina: 5, tombola: 15, tombolino: 15 };
-    const bestLvl = best ? lvl[best] : 0;
-    if (np && bestLvl >= lvl[np]) {
-      html += `<div class="alert win">🎉 Hai fatto ${T.PRIZE_LABEL[best].toUpperCase()}! Corri dalla regia con la cartella n° ${bestCard}</div>`;
-    }
-    $('#alert').innerHTML = html;
-    $('#btn-claim').disabled = !np;
-    $('#btn-claim').textContent = np ? `📣 Chiama ${T.PRIZE_LABEL[np]}` : '📣 Partita conclusa';
+    const tot = np && state.prizeCount ? state.prizeCount[np] || 1 : 1;
+    const assigned = np ? state.prizes.filter((p) => p.type === np).length : 0;
+    $('#np').innerHTML = np ? `in palio: <b>${T.PRIZE_LABEL[np]}</b>${tot > 1 ? ` (${assigned + 1}° di ${tot})` : ''}` : 'partita finita';
+    document.querySelectorAll('.hl-last').forEach((h) => (h.innerHTML = last ? `ultimo <b>${last}</b>` : ''));
   }
 
   // ---------------------------------------------------------------- azioni
-  $('#btn-claim').onclick = async () => {
-    const np = state.nextPrize;
-    if (!np || !confirm(`Avvisare la regia che hai fatto ${T.PRIZE_LABEL[np]}?\nPorta il numero della tua cartella al tombolone.`)) return;
+  // solo cartella a tutto schermo in orizzontale (su Android blocca anche la rotazione)
+  $('#btn-land').onclick = async () => {
     try {
-      await T.api('POST', `/api/games/${id}/claim`, { token: me.token, prize: np });
-      T.toast('La regia è stata avvisata! Vai al tombolone');
-    } catch (e) { T.toast(e.message); }
+      await document.documentElement.requestFullscreen();
+      await screen.orientation.lock('landscape');
+    } catch (e) { T.toast('Gira il telefono in orizzontale 📱↻'); }
   };
 
   $('#btn-opts').onclick = () => {
@@ -196,6 +201,8 @@
       <label class="switch"><input type="checkbox" id="o-hints" ${opts.hints ? 'checked' : ''}> Evidenzia i numeri usciti che non ho ancora coperto</label>
       <label class="switch"><input type="checkbox" id="o-auto" ${opts.auto ? 'checked' : ''}> Copri automaticamente i numeri usciti</label>
       <label class="switch"><input type="checkbox" id="o-vib" ${opts.vibrate ? 'checked' : ''}> Vibra quando esce un mio numero</label>
+      <p class="muted" style="font-size:.9rem">${T.esc(me.name || 'Giocatore')} · cartella n° <b>${me.cards[0].n}</b> · PIN <b>${me.pin}</b><br>
+        Ti servono per rientrare da un altro telefono.</p>
       <div class="row" style="margin-top:1rem">
         <button class="ghost small" id="o-clear">Togli tutti i segnalini</button>
       </div>
@@ -247,7 +254,6 @@
       me.covered = {};
       me.coveredTs = Date.now();
       saveLocal();
-      $('#me-card').textContent = me.cards[0] ? me.cards[0].n : '–';
       buildCards();
       render();
     } catch (e) { T.toast(e.message); }

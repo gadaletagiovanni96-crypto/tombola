@@ -13,6 +13,7 @@ Tombolone da proiettare, cartella sul cellulare via QR code, cartelle di carta i
    - 📺 **Schermo secondario**: tombolone in sola visione.
 3. Dalla regia premi **📽️ Proietta il tombolone**: si apre la finestra (sul secondo schermo se il browser lo consente), clicca “Avvia proiezione”.
 4. I ragazzi inquadrano il QR sul tombolone e ricevono **una cartella a testa**; toccano i numeri per coprirli.
+   La pagina è essenziale: ultimo numero, cartella e avvisi di vincita. Girando il telefono in orizzontale si vede solo la cartella a tutto schermo.
 5. Chi non usa il telefono riceve una cartella di carta stampata dal PDF (3 grandi o 10 compatte per foglio A4, con lo stesso tema).
 6. Chi fa ambo/terno/… va al tombolone e dice il **numero della cartella**: la regia lo scrive e vede subito se è valido (anche se la vincita è “vecchia”, cioè fatta qualche estrazione prima).
 
@@ -23,6 +24,14 @@ Ogni numero compare grande al centro, poi vola sulla sua casella; a lato c'è la
 
 ### Cartelle
 Generate in **serie da 6** come quelle vere: 3 righe × 9 colonne, 5 numeri per riga, colonne per decina, e ogni serie contiene tutti i numeri da 1 a 90 una sola volta. Le cartelle vengono assegnate in ordine di serie, quindi le cartelle vicine non hanno numeri in comune e non vincono insieme.
+
+### Premi e regola delle righe
+- In regia si sceglie **quanti premi per tipo** (es. 3 ambi, 2 terni, 1 tombola): un premio resta in palio finché non sono assegnati tutti.
+- Ogni premio di riga viene registrato con la sua riga.
+- **Regola delle righe** (interruttore in regia): una riga che ha vinto un premio non può vincere quello subito dopo,
+  ma quello successivo sì (dopo l'ambo niente terno ma quaterna; dopo il terno niente quaterna ma cinquina).
+  Le altre righe restano libere: possono rifare ambo, oppure il ragazzo può non ritirarlo e puntare al terno.
+  La verifica mostra riga per riga cosa è valido e perché; il telefono avvisa il ragazzo della scelta.
 
 ### Mani e partite
 - **🔄 Nuova mano**: tombolone e premi azzerati, stesse cartelle.
