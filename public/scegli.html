@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="it" data-theme="parrocchia">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tombola</title>
+<link rel="stylesheet" href="/css/style.css">
+</head>
+<body data-page="Scegli il dispositivo">
+<div class="wrap">
+  <div class="brand" style="justify-content:center;margin:1rem 0 1.4rem;text-align:center;flex-direction:column">
+    <img data-bind="logo" class="logo hidden" alt="" style="max-height:90px">
+    <div><h1 class="title" data-bind="title" style="font-size:2.2rem">Tombola</h1><div class="subtitle" data-bind="subtitle"></div></div>
+  </div>
+
+  <div id="newgame" class="panel hidden" style="margin-bottom:1rem;box-shadow:inset 0 0 0 2px var(--accent)">
+    <h2 style="margin-top:0">✅ Partita creata!</h2>
+    <p style="margin:.3rem 0">Codice partita: <b id="ng-code" style="font-size:1.3em;letter-spacing:.15em"></b> &nbsp;·&nbsp; PIN di regia: <b id="ng-pin" style="font-size:1.3em;letter-spacing:.15em"></b></p>
+    <p class="muted" style="margin:.3rem 0">Segna il PIN: serve per sbloccare la regia, il proiettore o la stampa da altri dispositivi.
+      Apri questo stesso link (<a id="ng-link"></a>) sul computer collegato al proiettore e scegli “Proiettore”.</p>
+  </div>
+
+  <h2 class="center" style="margin:.2rem 0 1rem">Cosa fa questo dispositivo?</h2>
+  <div class="choices">
+    <button class="choice" data-go="tombolone" data-admin="1"><span class="ico">📽️</span><b>Proiettore / Tombolone</b><small>Il tabellone a schermo intero: si cliccano i numeri estratti dal sacchetto o si estrae in digitale.</small><span class="lock">🔒 richiede PIN di regia</span></button>
+    <button class="choice" data-go="regia" data-admin="1"><span class="ico">🎛️</span><b>Regia</b><small>Controlla tutto: estrazioni, verifica cartelle, premi, proiettore, stampa, personalizzazione.</small><span class="lock">🔒 richiede PIN di regia</span></button>
+    <button class="choice" data-go="stampa" data-admin="1"><span class="ico">🖨️</span><b>Stampa cartelle</b><small>Prepara e scarica in PDF le cartelle di carta per chi non usa il cellulare.</small><span class="lock">🔒 richiede PIN di regia</span></button>
+    <button class="choice" data-go="p"><span class="ico">📱</span><b>Gioca dal telefono</b><small>Prendi la tua cartella e copri i numeri toccandoli.</small></button>
+    <button class="choice" data-go="vista"><span class="ico">📺</span><b>Schermo secondario</b><small>Tombolone in sola visione, per un secondo schermo o una TV in un'altra sala.</small></button>
+  </div>
+  <p class="center muted" style="margin-top:1.5rem">Codice partita: <b id="code"></b> · <a href="/">Home</a></p>
+</div>
+<script src="/js/common.js"></script>
+<script>
+  const id = T.gameId();
+  const $ = (s) => document.querySelector(s);
+  $('#code').textContent = id;
+  let state;
+  T.api('GET', `/api/games/${id}`).then((s) => {
+    state = s;
+    T.applyConfig(id, s.config);
+    T.addRecent({ id, title: s.config.title, admin: !!T.getKey(id) });
+  }).catch((e) => { document.querySelector('.wrap').innerHTML = `<div class="panel center" style="margin-top:3rem"><h2>${T.esc(e.message)}</h2><a class="btn" href="/">Torna alla home</a></div>`; });
+
+  const key = T.getKey(id);
+  if (key) document.querySelectorAll('.lock').forEach((l) => (l.textContent = '🔓 sbloccato su questo dispositivo'));
+  if (key && new URLSearchParams(location.search).get('nuova')) {
+    T.api('GET', `/api/games/${id}/admin`, null, key).then((a) => {
+      $('#newgame').classList.remove('hidden');
+      $('#ng-code').textContent = id;
+      $('#ng-pin').textContent = a.regiaPin;
+      $('#ng-link').textContent = location.origin + '/g/' + id;
+      $('#ng-link').href = '/g/' + id;
+    });
+  }
+
+  function askPin() {
+    return new Promise((resolve) => {
+      const bg = document.createElement('div');
+      bg.className = 'modal-bg';
+      bg.innerHTML = `<div class="modal" style="max-width:380px"><h2>🔒 PIN di regia</h2>
+        <p class="muted">Inserisci il PIN a 6 cifre che hai ricevuto quando hai creato la partita (lo trovi anche nella regia).</p>
+        <input id="pin" inputmode="numeric" maxlength="6" autocomplete="off" style="font-size:1.6rem;letter-spacing:.4em;text-align:center">
+        <div class="row" style="justify-content:flex-end;margin-top:1rem"><button class="ghost" id="no">Annulla</button><button id="ok">Sblocca</button></div></div>`;
+      document.body.appendChild(bg);
+      const inp = bg.querySelector('#pin');
+      inp.focus();
+      const ok = async () => {
+        try {
+          const r = await T.api('POST', `/api/games/${id}/unlock`, { pin: inp.value });
+          T.setKey(id, r.adminKey);
+          T.addRecent({ id, title: state && state.config.title, admin: true });
+          bg.remove();
+          resolve(true);
+        } catch (e) { T.toast(e.message); inp.select(); }
+      };
+      bg.querySelector('#ok').onclick = ok;
+      inp.onkeydown = (e) => e.key === 'Enter' && ok();
+      bg.querySelector('#no').onclick = () => { bg.remove(); resolve(false); };
+    });
+  }
+
+  document.querySelectorAll('[data-go]').forEach((b) => b.addEventListener('click', async () => {
+    if (b.dataset.admin && !T.getKey(id) && !(await askPin())) return;
+    const go = b.dataset.go;
+    location.href = go === 'vista' ? `/tombolone/${id}?vista=1` : `/${go}/${id}`;
+  }));
+</script>
+</body>
+</html>

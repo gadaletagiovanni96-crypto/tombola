@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="it" data-theme="parrocchia">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Regia</title>
+<link rel="stylesheet" href="/css/style.css">
+<style>
+  .r-head { display: flex; align-items: center; gap: 1rem; padding: .8rem 1rem; flex-wrap: wrap; }
+  .r-head .meta { margin-left: auto; text-align: right; font-size: .9rem; color: var(--muted); }
+  .r-head .meta b { color: var(--text); letter-spacing: .12em; }
+  .quick { display: flex; flex-wrap: wrap; gap: .5rem; padding: 0 1rem .8rem; }
+  .quick .proj { font-size: 1.05rem; }
+  .grid { display: grid; gap: 1rem; padding: 0 1rem 2rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 430px), 1fr)); align-items: start; }
+  .panel h2 { margin: 0 0 .7rem; font-size: 1.25rem; }
+  .mini { display: grid; grid-template-columns: repeat(10, 1fr); gap: 3px; margin-top: .7rem; }
+  .mini div { aspect-ratio: 1; display: flex; align-items: center; justify-content: center; border-radius: 5px; background: var(--cell); color: var(--cell-text); font-weight: 700; font-size: .85rem; cursor: pointer; user-select: none; }
+  .mini div:nth-child(10n+5) { margin-right: 4px; }
+  .mini div.on { background: var(--drawn); color: var(--drawn-text); }
+  .mini div.last { outline: 3px solid var(--text); }
+  .seg { display: inline-flex; background: var(--panel); border-radius: 12px; padding: 3px; }
+  .seg button { background: transparent; color: var(--text); padding: .5em .8em; }
+  .seg button.on { background: var(--accent); color: var(--accent-text); }
+  #btn-auto.on { background: #2e7d32; color: #fff; box-shadow: none; }
+  .verify-in { font-size: 2rem; text-align: center; letter-spacing: .1em; font-weight: 800; }
+  .ach { display: grid; gap: .4rem; margin-top: .8rem; }
+  .ach .it { display: flex; align-items: center; gap: .6rem; padding: .55rem .7rem; border-radius: 12px; background: var(--panel); flex-wrap: wrap; }
+  .ach .it.ok { box-shadow: inset 0 0 0 2px #4caf50; }
+  .ach .it.late { box-shadow: inset 0 0 0 2px #ff9800; }
+  .ach .it b { font-size: 1.1rem; min-width: 6.5em; }
+  .ach .it small { color: var(--muted); flex: 1; }
+  .verdict { font-size: 1.3rem; font-weight: 800; padding: .7rem 1rem; border-radius: 12px; margin-top: .8rem; text-align: center; }
+  .verdict.yes { background: #2e7d32; color: #fff; }
+  .verdict.no { background: #b71c1c; color: #fff; }
+  .verdict.warn { background: #ef6c00; color: #fff; }
+  .list { display: grid; gap: .4rem; max-height: 340px; overflow: auto; }
+  .list .it { display: flex; align-items: center; gap: .6rem; padding: .5rem .7rem; border-radius: 10px; background: var(--panel); }
+  .list .it .grow { min-width: 0; }
+  .list .it small { color: var(--muted); }
+  .claim-new { animation: pulse 1s ease 4; box-shadow: inset 0 0 0 2px var(--accent); }
+  .stat { display: flex; gap: 1rem; flex-wrap: wrap; }
+  .stat div { background: var(--panel); border-radius: 12px; padding: .5rem .8rem; }
+  .stat b { font-size: 1.4rem; display: block; }
+  .dot { width: .7em; height: .7em; border-radius: 50%; background: #4caf50; display: inline-block; }
+  .dot.off { background: #e53935; }
+</style>
+</head>
+<body data-page="Regia">
+<header class="r-head">
+  <div class="brand">
+    <img data-bind="logo" class="logo hidden" alt="">
+    <div><h1 class="title" data-bind="title">Tombola</h1><div class="subtitle" data-bind="subtitle"></div></div>
+  </div>
+  <div class="meta"><span class="dot" id="conn"></span> Codice <b id="code"></b> · PIN regia <b id="pin">······</b><br>
+    Link dispositivi: <a id="devlink"></a></div>
+</header>
+
+<nav class="quick">
+  <button class="proj" id="btn-proj">📽️ Proietta il tombolone</button>
+  <a class="btn ghost" id="btn-here">🖥️ Tombolone su questo schermo</a>
+  <button class="ghost" id="btn-qr">🔳 QR grande sul proiettore</button>
+  <button class="ghost" id="btn-msg">💬 Messaggio sul proiettore</button>
+  <button class="ghost" id="btn-custom">🎨 Personalizza</button>
+  <a class="btn ghost" id="btn-print">🖨️ Stampa cartelle</a>
+  <a class="btn ghost" id="btn-play" target="_blank">📱 Pagina giocatore</a>
+  <a class="btn ghost" id="btn-choose">🔀 Cambia dispositivo</a>
+</nav>
+
+<div class="grid">
+  <!-- VERIFICA -->
+  <section class="panel" id="verify-panel">
+    <h2>✅ Verifica cartella</h2>
+    <div class="row">
+      <input id="v-card" class="verify-in" inputmode="numeric" placeholder="N° cartella" style="flex:1 1 140px;width:auto">
+      <button id="btn-verify" style="font-size:1.3rem">Verifica</button>
+    </div>
+    <div id="v-out"></div>
+  </section>
+
+  <!-- ESTRAZIONE -->
+  <section class="panel">
+    <h2>🎲 Estrazione</h2>
+    <div class="row">
+      <div class="seg" id="mode">
+        <button data-mode="manuale">👜 Sacchetto</button>
+        <button data-mode="digitale">🎲 Digitale</button>
+      </div>
+      <button id="btn-draw">🎲 Estrai</button>
+      <button id="btn-auto" class="ghost">▶ Automatico</button>
+      <select id="interval" style="width:auto">
+        <option value="5">ogni 5 s</option><option value="8">ogni 8 s</option><option value="12">ogni 12 s</option><option value="20">ogni 20 s</option><option value="30">ogni 30 s</option>
+      </select>
+    </div>
+    <div class="row" style="margin-top:.6rem">
+      <input id="num-in" inputmode="numeric" placeholder="Numero dal sacchetto" style="width:auto;flex:1">
+      <button id="btn-num">Segna</button>
+      <button id="btn-undo" class="ghost">↶ Annulla ultimo</button>
+    </div>
+    <p class="muted" style="margin:.5rem 0 0;font-size:.85rem">Estratti: <b id="cnt">0</b>/90 · Ultimi: <span id="lastnums">–</span></p>
+    <div class="mini" id="mini"></div>
+  </section>
+
+  <!-- CHIAMATE -->
+  <section class="panel">
+    <h2>📣 Chiamate dai telefoni</h2>
+    <div class="list" id="claims"><p class="muted">Nessuna chiamata.</p></div>
+  </section>
+
+  <!-- PREMI -->
+  <section class="panel">
+    <h2>🏆 Premi · partita <span id="partita">1</span></h2>
+    <div class="list" id="prizes"></div>
+    <div class="row" style="margin-top:.8rem">
+      <button class="ghost" id="btn-round">🔄 Nuova mano (stesse cartelle)</button>
+      <button class="danger" id="btn-game">🆕 Nuova partita (nuove cartelle a caso)</button>
+    </div>
+    <div id="history" class="muted" style="font-size:.85rem;margin-top:.6rem"></div>
+  </section>
+
+  <!-- GIOCATORI -->
+  <section class="panel">
+    <h2>👥 Giocatori e cartelle</h2>
+    <div class="stat" id="stats"></div>
+    <div class="list" id="players" style="margin-top:.7rem"></div>
+  </section>
+</div>
+
+<script src="/socket.io/socket.io.js"></script>
+<script src="/js/common.js"></script>
+<script src="/js/smorfia.js"></script>
+<script src="/js/regia.js"></script>
+</body>
+</html>

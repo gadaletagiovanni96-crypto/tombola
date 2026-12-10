@@ -1,0 +1,14 @@
+# Blueprint Render: New + > Blueprint > seleziona questo repository
+services:
+  - type: web
+    name: tombola
+    runtime: node
+    plan: free
+    buildCommand: npm ci
+    startCommand: npm start
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: MONGODB_URI
+        sync: false   # incolla la stringa di connessione di MongoDB Atlas (gratuito)

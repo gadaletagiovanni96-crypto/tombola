@@ -1,0 +1,21 @@
+{
+  "name": "tombola-ibrida",
+  "version": "1.0.0",
+  "description": "Tombola ibrida digitale/cartacea: tombolone da proiettare, cartelle sul cellulare via QR, cartelle stampabili e regia con verifica automatica.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node test/cards.test.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "express": "^5.3.0",
+    "mongodb": "^7.10.0",
+    "pdfkit": "^0.21.0",
+    "qrcode": "^1.5.4",
+    "socket.io": "^4.8.4"
+  }
+}

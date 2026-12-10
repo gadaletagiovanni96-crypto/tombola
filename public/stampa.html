@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="it" data-theme="parrocchia">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Stampa cartelle</title>
+<link rel="stylesheet" href="/css/style.css">
+<style>
+  .lots { display: grid; gap: .5rem; }
+  .lot { display: flex; align-items: center; gap: .6rem; padding: .6rem .8rem; border-radius: 12px; background: var(--panel); flex-wrap: wrap; }
+  .lot .grow { min-width: 0; }
+  .lot small { color: var(--muted); }
+  iframe { width: 100%; height: 75vh; border: 0; border-radius: 12px; background: #fff; margin-top: 1rem; }
+  .fmt { display: inline-flex; background: var(--panel); border-radius: 12px; padding: 3px; }
+  .fmt button { background: transparent; color: var(--text); padding: .45em .8em; }
+  .fmt button.on { background: var(--accent); color: var(--accent-text); }
+</style>
+</head>
+<body data-page="Stampa cartelle">
+<div class="wrap">
+  <div class="brand" style="margin-bottom:1rem">
+    <img data-bind="logo" class="logo hidden" alt="">
+    <div><h1 class="title" data-bind="title">Tombola</h1><div class="subtitle" data-bind="subtitle"></div></div>
+    <a class="btn ghost small" href="#" id="back" style="margin-left:auto">← Regia</a>
+  </div>
+
+  <div class="panel">
+    <h2 style="margin-top:0">🖨️ Nuove cartelle di carta · partita <span id="partita">1</span></h2>
+    <p class="muted" style="margin-top:0">Le cartelle di carta vengono dalle stesse serie di quelle digitali e hanno lo stesso tema e logo.
+      Alla verifica basta il numero della cartella. Con “Nuova partita” vengono rigenerate e vanno ristampate.</p>
+    <div class="row">
+      <div><label>Quante cartelle?</label><input id="count" type="number" min="1" max="300" value="6" style="width:110px"></div>
+      <div class="grow"><label>Nome / nota stampata sulla cartella (facoltativa)</label><input id="label" maxlength="40" placeholder="es. Famiglia Rossi"></div>
+      <button id="btn-new" style="align-self:flex-end">Crea e scarica PDF</button>
+    </div>
+    <div class="row" style="margin-top:.8rem">
+      <span class="muted">Formato PDF (A4):</span>
+      <div class="fmt" id="fmt">
+        <button data-pp="3" class="on">3 per foglio (grandi)</button>
+        <button data-pp="10">10 per foglio (compatte)</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel" style="margin-top:1rem">
+    <div class="row"><h2 style="margin:0" class="grow">🧾 Cartelle di carta preparate</h2>
+      <a class="btn small" id="btn-all" target="_blank">⬇️ PDF di tutte</a></div>
+    <div class="lots" id="lots" style="margin-top:.7rem"></div>
+    <div class="row" style="margin-top:.8rem">
+      <div class="grow"><label>Ristampa cartelle specifiche (es. 1-12, 20, 31-36)</label><input id="ranges"></div>
+      <button id="btn-ranges" class="ghost" style="align-self:flex-end">PDF</button>
+    </div>
+  </div>
+
+  <iframe id="preview" class="hidden" title="Anteprima PDF"></iframe>
+</div>
+
+<script src="/js/common.js"></script>
+<script>
+(function () {
+  const id = T.gameId();
+  const q = new URLSearchParams(location.search);
+  const $ = (s) => document.querySelector(s);
+  // giocatore che vuole la propria cartella su carta
+  if (q.get('t')) { location.replace(`/api/games/${id}/player/${q.get('t')}/pdf`); return; }
+  const key = T.getKey(id);
+  if (!key) { location.href = `/g/${id}`; return; }
+  $('#back').href = `/regia/${id}`;
+  let perPage = 3;
+  const pdfUrl = (params) => `/api/games/${id}/pdf?${params}&perPage=${perPage}&key=${encodeURIComponent(key)}`;
+
+  document.querySelectorAll('#fmt button').forEach((b) => (b.onclick = () => {
+    perPage = Number(b.dataset.pp);
+    document.querySelectorAll('#fmt button').forEach((x) => x.classList.toggle('on', x === b));
+    load();
+  }));
+
+  function openPdf(url) {
+    const pv = $('#preview');
+    pv.classList.remove('hidden');
+    pv.src = url;
+    // sui telefoni l'anteprima integrata spesso non funziona: si apre direttamente
+    if (/Android|iPhone|iPad/i.test(navigator.userAgent)) window.open(url, '_blank');
+    else pv.scrollIntoView({ behavior: 'smooth' });
+  }
+
+  function compress(nums) {
+    const out = [];
+    nums.slice().sort((a, b) => a - b).forEach((n) => {
+      const last = out[out.length - 1];
+      if (last && n === last[1] + 1) last[1] = n; else out.push([n, n]);
+    });
+    return out.map(([a, b]) => (a === b ? a : `${a}-${b}`)).join(', ');
+  }
+
+  async function load() {
+    const a = await T.api('GET', `/api/games/${id}/admin`, null, key);
+    T.applyConfig(id, a.state.config);
+    $('#partita').textContent = a.partita;
+    $('#btn-all').href = pdfUrl('allPaper=1');
+    const lots = a.paperLots.filter((l) => l.cards.length);
+    $('#btn-all').classList.toggle('hidden', !lots.length);
+    $('#lots').innerHTML = lots.map((l) => `<div class="lot"><span>🧾</span><span class="grow"><b>${T.esc(l.label || 'Senza nome')}</b> · ${l.cards.length} cartelle<br>
+      <small>n° ${compress(l.cards)}</small></span>
+      <button class="small" data-lot="${l.id}">⬇️ PDF</button></div>`).join('') || '<p class="muted">Nessuna cartella di carta per questa partita.</p>';
+    $('#lots').querySelectorAll('[data-lot]').forEach((b) => (b.onclick = () => openPdf(pdfUrl('lot=' + b.dataset.lot))));
+  }
+
+  $('#btn-new').onclick = async () => {
+    $('#btn-new').disabled = true;
+    try {
+      const r = await T.api('POST', `/api/games/${id}/paper`, { count: $('#count').value, label: $('#label').value }, key);
+      T.toast(`${r.cards.length} cartelle create (n° ${compress(r.cards)})`);
+      $('#label').value = '';
+      openPdf(pdfUrl('lot=' + r.lot));
+      load();
+    } catch (e) { T.toast(e.message); }
+    $('#btn-new').disabled = false;
+  };
+  $('#btn-ranges').onclick = () => {
+    const v = $('#ranges').value.replace(/\s/g, '');
+    if (v) openPdf(pdfUrl('cards=' + encodeURIComponent(v)));
+  };
+  load().catch((e) => T.toast(e.message));
+})();
+</script>
+</body>
+</html>

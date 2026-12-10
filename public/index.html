@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="it" data-theme="parrocchia">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tombola ibrida</title>
+<link rel="stylesheet" href="/css/style.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎲</text></svg>">
+</head>
+<body>
+<div class="wrap" style="max-width:720px">
+  <h1 class="center" style="font-size:2.6rem;margin:1.5rem 0 .3rem">🎲 Tombola ibrida</h1>
+  <p class="center muted" style="margin-top:0">Tombolone da proiettare, cartelle sul cellulare col QR, cartelle di carta stampabili e regia con verifica automatica.</p>
+
+  <div class="panel" style="margin-top:1.5rem">
+    <h2 style="margin-top:0">Nuova tombolata</h2>
+    <label for="title">Titolo</label>
+    <div class="row">
+      <input id="title" class="grow" placeholder="es. Tombolata di Natale" maxlength="80" style="flex:1;width:auto">
+      <button id="create">Crea partita</button>
+    </div>
+  </div>
+
+  <div class="panel" style="margin-top:1rem">
+    <h2 style="margin-top:0">Entra in una partita</h2>
+    <label for="code">Codice partita</label>
+    <div class="row">
+      <input id="code" placeholder="es. K7MX2Q" maxlength="8" style="flex:1;width:auto;text-transform:uppercase;letter-spacing:.2em">
+      <button id="enter">Entra</button>
+    </div>
+  </div>
+
+  <div class="panel hidden" id="recent-box" style="margin-top:1rem">
+    <h2 style="margin-top:0">Le tue partite su questo dispositivo</h2>
+    <div id="recent" style="display:grid;gap:.5rem"></div>
+  </div>
+</div>
+<script src="/js/common.js"></script>
+<script>
+  const $ = (s) => document.querySelector(s);
+  $('#create').onclick = async () => {
+    $('#create').disabled = true;
+    try {
+      const r = await T.api('POST', '/api/games', { title: $('#title').value || 'Tombolata' });
+      T.setKey(r.id, r.adminKey);
+      T.addRecent({ id: r.id, title: $('#title').value || 'Tombolata', admin: true });
+      location.href = '/g/' + r.id + '?nuova=1';
+    } catch (e) { T.toast(e.message); $('#create').disabled = false; }
+  };
+  const go = () => { const c = $('#code').value.trim().toUpperCase(); if (c) location.href = '/g/' + c; };
+  $('#enter').onclick = go;
+  $('#code').onkeydown = (e) => e.key === 'Enter' && go();
+  $('#title').onkeydown = (e) => e.key === 'Enter' && $('#create').click();
+  const rec = T.recentGames();
+  if (rec.length) {
+    $('#recent-box').classList.remove('hidden');
+    $('#recent').innerHTML = rec.map((g) => `<a class="choice" style="flex-direction:row;align-items:center" href="/g/${g.id}">
+      <span class="ico">${g.admin ? '🎛️' : '🎟️'}</span><span class="grow"><b>${T.esc(g.title || g.id)}</b><br><small>Codice ${g.id} · ${new Date(g.ts).toLocaleString('it-IT')}</small></span></a>`).join('');
+  }
+</script>
+</body>
+</html>

@@ -1,0 +1,176 @@
+/* ============================================================ TEMI
+   Toni caldi e sobri, da salone parrocchiale. "parrocchia" è il predefinito. */
+:root, [data-theme="parrocchia"] {
+  --bg: #fbf6ea; --bg2: #efe4cc; --panel: rgba(110,80,40,.08); --panel-solid: #fbf6ec;
+  --text: #3b2f22; --muted: #7a6a55; --accent: #2f5d8a; --accent-text: #fff;
+  --cell: #fffdf8; --cell-text: #3b2f22; --drawn: #2f5d8a; --drawn-text: #fff;
+  --card-bg: #fffdf8; --card-line: #2f5d8a; --card-text: #2b2620; --cover: #b5523b;
+  --font-title: Georgia, "Times New Roman", serif; --line: rgba(60,40,20,.18);
+}
+[data-theme="classico"] {
+  --bg: #8a2a22; --bg2: #5e1a15; --panel: rgba(0,0,0,.18); --panel-solid: #6e211b;
+  --text: #fbf3e4; --muted: #e8cfae; --accent: #e9d3a6; --accent-text: #4a1712;
+  --cell: #fbf3e4; --cell-text: #5e1a15; --drawn: #5e1a15; --drawn-text: #fbf3e4;
+  --card-bg: #fffaf0; --card-line: #8a2a22; --card-text: #3a1410; --cover: #8a2a22;
+  --font-title: Georgia, serif; --line: rgba(255,255,255,.2);
+}
+[data-theme="natale"] {
+  --bg: #f7f3ea; --bg2: #e6dfcf; --panel: rgba(30,70,45,.08); --panel-solid: #faf7f0;
+  --text: #24382b; --muted: #6b7a6c; --accent: #a8322d; --accent-text: #fff;
+  --cell: #fffefa; --cell-text: #24382b; --drawn: #2f6b45; --drawn-text: #fff;
+  --card-bg: #fffefa; --card-line: #2f6b45; --card-text: #1e2e23; --cover: #a8322d;
+  --font-title: Georgia, serif; --line: rgba(30,60,40,.2);
+}
+[data-theme="avvento"] {
+  --bg: #f4f0f6; --bg2: #e2d9e8; --panel: rgba(70,40,90,.08); --panel-solid: #f8f5fa;
+  --text: #3a2b45; --muted: #75677f; --accent: #6b4a85; --accent-text: #fff;
+  --cell: #fffdfe; --cell-text: #3a2b45; --drawn: #6b4a85; --drawn-text: #fff;
+  --card-bg: #fffdfe; --card-line: #6b4a85; --card-text: #2e2238; --cover: #b08d3c;
+  --font-title: Georgia, serif; --line: rgba(60,30,80,.18);
+}
+[data-theme="mare"] {
+  --bg: #f1f7f9; --bg2: #d9e9ee; --panel: rgba(20,80,110,.08); --panel-solid: #f6fafb;
+  --text: #1f3a47; --muted: #5f7a86; --accent: #2a7a9b; --accent-text: #fff;
+  --cell: #ffffff; --cell-text: #1f3a47; --drawn: #2a7a9b; --drawn-text: #fff;
+  --card-bg: #ffffff; --card-line: #2a7a9b; --card-text: #163039; --cover: #d9774f;
+  --font-title: Georgia, serif; --line: rgba(20,70,90,.18);
+}
+[data-theme="primavera"] {
+  --bg: #f5f7ef; --bg2: #e1e8d2; --panel: rgba(70,90,40,.08); --panel-solid: #f8faf3;
+  --text: #33402a; --muted: #6e7a62; --accent: #5f7f3e; --accent-text: #fff;
+  --cell: #fffffb; --cell-text: #33402a; --drawn: #5f7f3e; --drawn-text: #fff;
+  --card-bg: #fffffb; --card-line: #5f7f3e; --card-text: #27321f; --cover: #c46a6a;
+  --font-title: Georgia, serif; --line: rgba(60,80,30,.18);
+}
+[data-theme="elegante"] {
+  --bg: #2b2a28; --bg2: #1d1c1a; --panel: rgba(255,255,255,.05); --panel-solid: #2f2e2b;
+  --text: #f2ede2; --muted: #b8ae98; --accent: #c9ad6a; --accent-text: #1d1c1a;
+  --cell: #f2ede2; --cell-text: #2b2a28; --drawn: #c9ad6a; --drawn-text: #1d1c1a;
+  --card-bg: #fbf8f1; --card-line: #7d6a3c; --card-text: #1d1a12; --cover: #7d6a3c;
+  --font-title: Georgia, serif; --line: rgba(255,255,255,.15);
+}
+
+/* ============================================================ BASE */
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+html { background: var(--bg2); min-height: 100%; }
+body {
+  min-height: 100vh;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  background: radial-gradient(ellipse 120% 70% at top, var(--bg), var(--bg2));
+  color: var(--text);
+  -webkit-tap-highlight-color: transparent;
+}
+a { color: var(--accent); }
+h1, h2, h3, .title { font-family: var(--font-title); }
+button, .btn {
+  font: inherit; font-weight: 600; cursor: pointer; border: 0; border-radius: 12px;
+  padding: .7em 1.1em; background: var(--accent); color: var(--accent-text);
+  text-decoration: none; display: inline-flex; align-items: center; justify-content: center; gap: .4em;
+  transition: transform .08s, filter .15s;
+}
+button:hover, .btn:hover { filter: brightness(1.08); }
+button:active, .btn:active { transform: scale(.97); }
+button:disabled { opacity: .45; cursor: not-allowed; }
+button.ghost, .btn.ghost { background: transparent; color: var(--text); box-shadow: inset 0 0 0 2px currentColor; }
+button.danger { background: #c62828; color: #fff; }
+button.small, .btn.small { padding: .4em .75em; font-size: .9em; border-radius: 9px; }
+input, select, textarea {
+  font: inherit; padding: .65em .8em; border-radius: 10px; border: 2px solid transparent;
+  background: #fff; color: #222; width: 100%; border: 1px solid rgba(0,0,0,.18);
+}
+input:focus, select:focus { outline: none; border-color: var(--accent); }
+label { display: block; font-size: .9em; color: var(--muted); margin: .6em 0 .25em; }
+.panel { background: var(--panel); border-radius: 18px; padding: 1.1rem 1.2rem; }
+.row { display: flex; gap: .6rem; align-items: center; flex-wrap: wrap; }
+.row > input { min-width: 0; }
+.grow { flex: 1; }
+.muted { color: var(--muted); }
+.hidden { display: none !important; }
+.center { text-align: center; }
+.wrap { max-width: 980px; margin: 0 auto; padding: 1rem; }
+.switch { display: flex; align-items: center; gap: .6em; cursor: pointer; color: var(--text); font-size: 1em; margin: .5em 0; }
+.switch input { width: auto; transform: scale(1.4); accent-color: var(--accent); }
+.toast {
+  position: fixed; left: 50%; bottom: 1.2rem; transform: translateX(-50%); z-index: 999;
+  background: #111; color: #fff; padding: .8em 1.2em; border-radius: 12px; box-shadow: 0 8px 30px rgba(0,0,0,.4);
+  max-width: 90vw; animation: toastIn .25s ease;
+}
+@keyframes toastIn { from { opacity: 0; transform: translate(-50%, 20px); } }
+
+.brand { display: flex; align-items: center; gap: .8rem; }
+.brand img.logo { max-height: 64px; max-width: 160px; object-fit: contain; border-radius: 8px; }
+.brand .title { font-size: 1.6rem; margin: 0; line-height: 1.1; }
+.brand .subtitle { color: var(--muted); font-size: .95rem; }
+
+/* ============================================================ CARTELLA
+   Si adatta a qualsiasi larghezza grazie alle container query: le dimensioni dei numeri
+   dipendono dalla larghezza della cartella, non dello schermo. */
+.cartella {
+  container-type: inline-size;
+  background: var(--card-bg); color: var(--card-text); border-radius: 14px; padding: .55rem;
+  border: 3px solid var(--card-line); box-shadow: 0 6px 20px rgba(0,0,0,.25); user-select: none;
+}
+.cartella-head { display: flex; justify-content: space-between; align-items: center; gap: .5rem; padding: 0 .15rem .45rem; font-weight: 700; }
+.cartella-head .num { font-size: clamp(.95rem, 4.2cqi, 1.4rem); }
+.cartella-head .tag { font-size: clamp(.7rem, 3cqi, .95rem); opacity: .8; font-weight: 600; text-align: right; }
+.cartella-head img { max-height: 30px; max-width: 90px; object-fit: contain; }
+.cartella-grid {
+  display: grid; grid-template-columns: repeat(9, 1fr) minmax(2.4em, .9fr);
+  border: 2px solid var(--card-line); border-radius: 6px; overflow: hidden;
+}
+.cartella-grid .c {
+  aspect-ratio: 1 / 1.1; display: flex; align-items: center; justify-content: center; position: relative;
+  border-right: 1px solid var(--card-line); border-bottom: 1px solid var(--card-line);
+  font-weight: 800; font-size: clamp(14px, 5.6cqi, 44px); font-variant-numeric: tabular-nums;
+}
+.cartella-grid .c.last-row { border-bottom: 0; }
+.cartella-grid .c.empty { background: repeating-linear-gradient(45deg, transparent 0 6px, color-mix(in srgb, var(--card-line) 14%, transparent) 6px 8px); }
+.cartella-grid .c.n { cursor: pointer; }
+.cartella-grid .c.covered::after {
+  content: ""; position: absolute; inset: 9%; border-radius: 50%;
+  background: var(--cover);
+  opacity: .78; animation: coverIn .18s ease-out;
+}
+.cartella-grid .c.covered { color: #fff; }
+.cartella-grid .c.covered span { position: relative; z-index: 1; text-shadow: 0 1px 2px rgba(0,0,0,.55); }
+.cartella-grid .c.hint { box-shadow: inset 0 0 0 3px var(--cover); }
+.cartella-grid .c.drawn-mark { background: color-mix(in srgb, var(--cover) 22%, transparent); }
+/* colonna di stato della riga: mostra quanti numeri ha la riga e il premio raggiunto */
+.cartella-grid .rs {
+  border-bottom: 1px solid var(--card-line); display: flex; flex-direction: column; align-items: center; justify-content: center;
+  font-weight: 800; font-size: clamp(11px, 3.4cqi, 22px); line-height: 1; gap: .15em;
+  background: color-mix(in srgb, var(--card-line) 10%, transparent); text-align: center;
+}
+.cartella-grid .rs.last-row { border-bottom: 0; }
+.cartella-grid .rs small { font-size: .62em; letter-spacing: .02em; text-transform: uppercase; }
+.cartella-grid .rs.win { background: var(--cover); color: #fff; animation: pulse 1.2s ease-in-out infinite; }
+.cartella-grid .c.rowwin:not(.empty) { background: color-mix(in srgb, var(--cover) 16%, transparent); }
+.cartella.tombola { box-shadow: 0 0 0 4px var(--cover), 0 0 40px var(--cover); }
+@keyframes coverIn { from { transform: scale(.3); opacity: 0; } }
+@keyframes pulse { 50% { filter: brightness(1.25); } }
+.cards-list { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); }
+
+/* ============================================================ OVERLAY / MODALE */
+.modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,.6); display: flex; align-items: center; justify-content: center; z-index: 500; padding: 1rem; }
+.modal { background: var(--panel-solid); color: var(--text); border-radius: 18px; padding: 1.3rem; width: min(560px, 100%); max-height: 92vh; overflow: auto; box-shadow: 0 20px 60px rgba(0,0,0,.5); }
+.modal h2 { margin-top: 0; }
+.theme-picker { display: grid; grid-template-columns: repeat(3, 1fr); gap: .5rem; }
+.theme-picker button { flex-direction: column; padding: .55em; border-radius: 12px; font-size: .85rem; box-shadow: inset 0 0 0 2px transparent; }
+.theme-picker button.sel { box-shadow: inset 0 0 0 3px #fff, 0 0 0 2px #000; }
+.theme-picker .sw { display: flex; gap: 3px; }
+.theme-picker .sw i { width: 16px; height: 16px; border-radius: 50%; display: block; border: 1px solid rgba(0,0,0,.2); }
+.logo-preview { max-height: 80px; max-width: 200px; background: rgba(255,255,255,.1); border-radius: 8px; padding: 4px; }
+
+/* scelta dispositivo */
+.choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: .9rem; }
+.choice {
+  display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-start; gap: .3rem; text-align: left;
+  padding: 1.1rem; border-radius: 16px; background: var(--panel); color: var(--text); text-decoration: none;
+  box-shadow: inset 0 0 0 1px var(--line); transition: transform .1s, box-shadow .15s; cursor: pointer; border: 0; font: inherit;
+}
+.choice:hover { transform: translateY(-2px); box-shadow: inset 0 0 0 2px var(--accent); }
+.choice .ico { font-size: 2rem; }
+.choice b { font-size: 1.15rem; }
+.choice small { color: var(--muted); }
+.choice .lock { font-size: .8rem; color: var(--accent); }

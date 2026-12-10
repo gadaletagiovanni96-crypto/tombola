@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="it" data-theme="parrocchia">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#7a0f12">
+<title>La mia cartella</title>
+<link rel="stylesheet" href="/css/style.css">
+<style>
+  body { padding-bottom: env(safe-area-inset-bottom); }
+  .p-head { display: flex; align-items: center; gap: .7rem; padding: .7rem .9rem; }
+  .p-head .title { font-size: 1.25rem; }
+  .p-head img.logo { max-height: 44px; max-width: 90px; }
+  .live {
+    position: sticky; top: 0; z-index: 50; display: flex; align-items: center; gap: .7rem; padding: .55rem .9rem;
+    background: color-mix(in srgb, var(--bg2) 88%, transparent); backdrop-filter: blur(8px); box-shadow: 0 4px 16px rgba(0,0,0,.25);
+  }
+  .live .ball {
+    width: 3.4rem; height: 3.4rem; flex: none; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+    font-size: 1.7rem; font-weight: 700; font-family: var(--font-title); background: var(--drawn); color: var(--drawn-text);
+  }
+  .live .ball.pop { animation: pop .7s ease; }
+  @keyframes pop { 0% { transform: scale(.6); opacity: .3; } }
+  .live .info { flex: 1; min-width: 0; font-size: .85rem; }
+  .live .prev { display: flex; gap: .3rem; margin-top: .2rem; overflow: hidden; }
+  .live .prev b { min-width: 1.9rem; height: 1.9rem; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; background: var(--cell); color: var(--cell-text); font-size: .85rem; }
+  .live .smorfia { color: var(--muted); font-style: italic; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .live .cnt { text-align: right; font-size: .8rem; color: var(--muted); }
+  .prizes { display: flex; gap: .3rem; flex-wrap: wrap; padding: .6rem .9rem 0; }
+  .prizes span { font-size: .78rem; font-weight: 700; padding: .25em .6em; border-radius: 999px; background: var(--panel); color: var(--muted); }
+  .prizes span.won { background: var(--drawn); color: var(--drawn-text); }
+  .prizes span.next { box-shadow: inset 0 0 0 2px var(--accent); color: var(--text); }
+  main { padding: .8rem; max-width: 1100px; margin: 0 auto; }
+  .alert { margin: .7rem .8rem 0; padding: .8rem 1rem; border-radius: 14px; background: var(--accent); color: var(--accent-text); font-weight: 700; display: flex; align-items: center; gap: .6rem; }
+  .alert.win { background: #2e7d32; color: #fff; animation: pulse 1.2s infinite; }
+  .actions { display: flex; flex-wrap: wrap; gap: .5rem; justify-content: center; margin: 1rem 0; }
+  .pinbox { text-align: center; font-size: .9rem; color: var(--muted); margin: .5rem 0 1.5rem; }
+  .pinbox b { color: var(--text); font-size: 1.1rem; }
+  .pinbox #me-pin, .pinbox #me-card { letter-spacing: .12em; }
+  .count-pick { display: grid; grid-template-columns: repeat(6, 1fr); gap: .4rem; }
+  .count-pick button { padding: .8em 0; font-size: 1.2rem; background: var(--panel); color: var(--text); box-shadow: inset 0 0 0 2px rgba(255,255,255,.15); }
+  .count-pick button.sel { background: var(--accent); color: var(--accent-text); }
+  .offline { position: fixed; top: 0; left: 0; right: 0; background: #c62828; color: #fff; text-align: center; font-size: .85rem; padding: .25rem; z-index: 60; }
+</style>
+</head>
+<body data-page="La mia cartella">
+<div class="offline hidden" id="offline">Connessione persa… mi ricollego (le tue cartelle sono salvate)</div>
+<header class="p-head">
+  <img data-bind="logo" class="logo hidden" alt="">
+  <div><div class="title" data-bind="title">Tombola</div><div class="subtitle muted" data-bind="subtitle" style="font-size:.85rem"></div></div>
+</header>
+
+<!-- iscrizione -->
+<section id="join" class="wrap hidden" style="max-width:520px">
+  <div class="panel">
+    <h2 style="margin-top:0">🎟️ Prendi la tua cartella</h2>
+    <div id="join-closed" class="hidden alert">Le iscrizioni sono chiuse. Chiedi alla regia.</div>
+    <label for="name">Il tuo nome (facoltativo, serve alla regia)</label>
+    <input id="name" maxlength="40" placeholder="es. Zia Carmela" autocomplete="given-name">
+    <p class="muted" style="font-size:.9rem">Ogni giocatore ha una sola cartella. Resta salvata su questo telefono anche se chiudi la pagina.</p>
+    <button id="btn-join" style="width:100%;margin-top:.6rem;font-size:1.15rem">Prendi la cartella</button>
+  </div>
+  <div class="panel" style="margin-top:1rem">
+    <h3 style="margin-top:0">Hai già una cartella su un altro telefono?</h3>
+    <p class="muted" style="margin-top:0">Inserisci il numero della tua cartella e il PIN che ti è stato dato.</p>
+    <div class="row">
+      <input id="rc-card" inputmode="numeric" placeholder="N° cartella" style="flex:1;width:auto">
+      <input id="rc-pin" inputmode="numeric" placeholder="PIN" maxlength="4" style="flex:1;width:auto">
+      <button id="btn-recover">Rientra</button>
+    </div>
+  </div>
+</section>
+
+<!-- gioco -->
+<section id="game" class="hidden">
+  <div class="live">
+    <div class="ball" id="ball">–</div>
+    <div class="info">
+      <div class="smorfia" id="smorfia">In attesa della prima estrazione…</div>
+      <div class="prev" id="prev"></div>
+    </div>
+    <div class="cnt"><b id="cnt">0</b>/90</div>
+  </div>
+  <div class="prizes" id="prizes"></div>
+  <div id="alert"></div>
+  <main>
+    <div class="cards-list" id="cards"></div>
+    <div class="actions">
+      <button id="btn-claim">📣 Chiama la vincita</button>
+      <a class="btn ghost" id="btn-print" target="_blank">🖨️ Scarica / stampa</a>
+      <button class="ghost" id="btn-opts">⚙️ Opzioni</button>
+    </div>
+    <div class="pinbox">
+      Ciao <b id="me-name"></b>! La tua cartella è salvata su questo telefono.<br>
+      Per rientrare da un altro dispositivo: cartella n° <b id="me-card"></b> · PIN <b id="me-pin"></b>
+    </div>
+  </main>
+</section>
+
+<script src="/socket.io/socket.io.js"></script>
+<script src="/js/common.js"></script>
+<script src="/js/smorfia.js"></script>
+<script src="/js/gioca.js"></script>
+</body>
+</html>
