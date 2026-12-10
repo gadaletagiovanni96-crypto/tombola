@@ -46,6 +46,8 @@ Se un ragazzo perde il PIN, in regia (*Giocatori e cartelle*) c'è l'elenco con 
 ### Personalizzazione
 Dal menu 🎨 *Personalizza* (tombolone o regia): titolo, sottotitolo, logo e tema (Parrocchia, Tradizionale, Natale, Avvento, Estate, Primavera, Sera), tutti sobri e leggibili anche col proiettore. Valgono per tombolone, telefoni e PDF.
 
+Ci sono anche quattro temi natalizi illustrati: **Renne**, **Palline**, **Babbo Natale** e **Neve**. Hanno disegni leggeri sullo sfondo, nelle caselle vuote delle cartelle (anche quelle di carta) e una decorazione sulla pallina dell'ultimo numero: corna di renna, gancio della pallina, cappello di Babbo Natale o fiocco di neve.
+
 ## Pubblicazione gratuita su Render
 
 1. Crea un database gratuito su [MongoDB Atlas](https://www.mongodb.com/atlas) (cluster M0), un utente e consenti l'accesso da `0.0.0.0/0`. Copia la stringa `mongodb+srv://...`.

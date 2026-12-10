@@ -21,6 +21,42 @@
   --card-bg: #fffefa; --card-line: #2f6b45; --card-text: #1e2e23; --cover: #a8322d;
   --font-title: Georgia, serif; --line: rgba(30,60,40,.2);
 }
+[data-theme="renne"] {
+  --bg: #fbf4e6; --bg2: #ecdcc0; --panel: rgba(110,70,35,.09); --panel-solid: #fbf5ea;
+  --text: #3f2717; --muted: #7d634c; --accent: #a8322d; --accent-text: #fff;
+  --cell: #fffcf5; --cell-text: #3f2717; --drawn: #8a5a36; --drawn-text: #fff;
+  --card-bg: #fffcf5; --card-line: #8a5a36; --card-text: #2e1c10; --cover: #b8352e;
+  --font-title: Georgia, serif; --line: rgba(80,50,20,.2);
+  --deco-1: url(/decor/renne/renna.svg?o=.3); --deco-2: url(/decor/renne/agrifoglio.svg?o=.3); --deco-3: url(/decor/renne/fiocco.svg?o=.35);
+  --deco-motivo: url(/decor/renne/motivo.svg); --deco-op: .16; --deco-topper: url(/decor/renne/corna.svg); --deco-head: url(/decor/renne/renna.svg);
+}
+[data-theme="palline"] {
+  --bg: #1d3d2c; --bg2: #102519; --panel: rgba(0,0,0,.22); --panel-solid: #183424;
+  --text: #f6eedb; --muted: #cbbf9c; --accent: #d8b45a; --accent-text: #1a2a1f;
+  --cell: #f8f2e2; --cell-text: #1d3d2c; --drawn: #b3282d; --drawn-text: #fff;
+  --card-bg: #fffcf3; --card-line: #1f5a3c; --card-text: #15281d; --cover: #b3282d;
+  --font-title: Georgia, serif; --line: rgba(255,255,255,.16);
+  --deco-1: url(/decor/palline/pallina.svg?o=.3); --deco-2: url(/decor/palline/agrifoglio.svg?o=.3); --deco-3: url(/decor/palline/pallina2.svg?o=.35);
+  --deco-motivo: url(/decor/palline/motivo.svg); --deco-op: .2; --deco-topper: url(/decor/palline/gancio.svg); --deco-head: url(/decor/palline/pallina.svg);
+}
+[data-theme="babbo"] {
+  --bg: #b02a26; --bg2: #7c1714; --panel: rgba(0,0,0,.18); --panel-solid: #8f1f1b;
+  --text: #fffaf3; --muted: #f3d0c4; --accent: #ffffff; --accent-text: #9e1f1b;
+  --cell: #fffaf3; --cell-text: #7c1714; --drawn: #2f6b45; --drawn-text: #fff;
+  --card-bg: #fffcf7; --card-line: #b02a26; --card-text: #3a1210; --cover: #2f6b45;
+  --font-title: Georgia, serif; --line: rgba(255,255,255,.22);
+  --deco-1: url(/decor/babbo/cappello.svg?o=.32); --deco-2: url(/decor/babbo/agrifoglio.svg?o=.3); --deco-3: url(/decor/babbo/pallina.svg?o=.3);
+  --deco-motivo: url(/decor/babbo/motivo.svg); --deco-op: .18; --deco-topper: url(/decor/babbo/cappello.svg); --deco-head: url(/decor/babbo/cappello.svg);
+}
+[data-theme="neve"] {
+  --bg: #f1f6fb; --bg2: #d5e3f0; --panel: rgba(30,70,120,.08); --panel-solid: #f5f9fc;
+  --text: #1e3550; --muted: #5d7590; --accent: #2b5c8f; --accent-text: #fff;
+  --cell: #ffffff; --cell-text: #1e3550; --drawn: #2b5c8f; --drawn-text: #fff;
+  --card-bg: #ffffff; --card-line: #2b5c8f; --card-text: #142a42; --cover: #c0392b;
+  --font-title: Georgia, serif; --line: rgba(30,60,100,.18);
+  --deco-1: url(/decor/neve/fiocco.svg?o=.35); --deco-2: url(/decor/neve/albero.svg?o=.3); --deco-3: url(/decor/neve/stella.svg?o=.35);
+  --deco-motivo: url(/decor/neve/motivo.svg); --deco-op: .22; --deco-topper: url(/decor/neve/fiocco.svg); --deco-head: url(/decor/neve/albero.svg);
+}
 [data-theme="avvento"] {
   --bg: #f4f0f6; --bg2: #e2d9e8; --panel: rgba(70,40,90,.08); --panel-solid: #f8f5fa;
   --text: #3a2b45; --muted: #75677f; --accent: #6b4a85; --accent-text: #fff;
@@ -177,3 +213,21 @@ label { display: block; font-size: .9em; color: var(--muted); margin: .6em 0 .25
 .choice b { font-size: 1.15rem; }
 .choice small { color: var(--muted); }
 .choice .lock { font-size: .8rem; color: var(--accent); }
+
+/* ============================================================ TEMI ILLUSTRATI (renne, palline, Babbo Natale, neve)
+   Le illustrazioni sono SVG generati dal server (/decor/...), uguali a quelle del PDF. */
+:is([data-theme="renne"], [data-theme="palline"], [data-theme="babbo"], [data-theme="neve"]) body:not(.regia)::before {
+  content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background: var(--deco-motivo) 0 0 / 300px 300px repeat; opacity: var(--deco-op);
+}
+:is([data-theme="renne"], [data-theme="palline"], [data-theme="babbo"], [data-theme="neve"]) body:not(.regia) { position: relative; z-index: 0; }
+:is([data-theme="renne"], [data-theme="palline"], [data-theme="babbo"], [data-theme="neve"]) .cartella-grid .c.empty {
+  background: color-mix(in srgb, var(--card-line) 6%, transparent) var(--deco-1) center / 62% no-repeat;
+}
+:is([data-theme="renne"], [data-theme="palline"], [data-theme="babbo"], [data-theme="neve"]) .cartella-grid .c.empty:nth-child(3n) { background-image: var(--deco-2); }
+:is([data-theme="renne"], [data-theme="palline"], [data-theme="babbo"], [data-theme="neve"]) .cartella-grid .c.empty:nth-child(4n+1) { background-image: var(--deco-3); }
+:is([data-theme="renne"], [data-theme="palline"], [data-theme="babbo"], [data-theme="neve"]) .cartella-head .num::before {
+  content: ""; display: inline-block; width: 1.3em; height: 1.3em; margin-right: .35em; vertical-align: -.3em;
+  background: var(--deco-head) center / contain no-repeat;
+}
+.theme-picker img.deco { width: 34px; height: 34px; }

@@ -6,6 +6,10 @@
     parrocchia: { label: 'Parrocchia', colors: ['#fbf6ea', '#2f5d8a', '#b5523b'] },
     classico: { label: 'Tradizionale', colors: ['#8a2a22', '#e9d3a6', '#fbf3e4'] },
     natale: { label: 'Natale', colors: ['#f7f3ea', '#2f6b45', '#a8322d'] },
+    renne: { label: 'Renne', colors: ['#fbf4e6', '#8a5a36', '#b8352e'], deco: 'renna' },
+    palline: { label: 'Palline', colors: ['#1d3d2c', '#d8b45a', '#b3282d'], deco: 'pallina' },
+    babbo: { label: 'Babbo Natale', colors: ['#b02a26', '#fffaf3', '#2f6b45'], deco: 'cappello' },
+    neve: { label: 'Neve', colors: ['#f1f6fb', '#2b5c8f', '#c0392b'], deco: 'fiocco' },
     avvento: { label: 'Avvento', colors: ['#f4f0f6', '#6b4a85', '#b08d3c'] },
     mare: { label: 'Estate', colors: ['#f1f7f9', '#2a7a9b', '#d9774f'] },
     primavera: { label: 'Primavera', colors: ['#f5f7ef', '#5f7f3e', '#c46a6a'] },
@@ -212,8 +216,8 @@
       <input id="cz-sub" maxlength="120" placeholder="es. Natale 2026 · Oratorio San Luigi" value="${T.esc(cfg.subtitle || '')}">
       <label>Tema</label>
       <div class="theme-picker">${Object.entries(T.THEMES).map(([k, t]) => `
-        <button type="button" data-theme-k="${k}" class="${k === cfg.theme ? 'sel' : ''}" style="background:${t.colors[0]};color:${t.colors[0] === '#2b2a28' || t.colors[0] === '#8a2a22' ? '#fff' : '#333'}">
-          <span class="sw">${t.colors.map((c) => `<i style="background:${c}"></i>`).join('')}</span>${t.label}
+        <button type="button" data-theme-k="${k}" class="${k === cfg.theme ? 'sel' : ''}" style="background:${t.colors[0]};color:${['#2b2a28', '#8a2a22', '#1d3d2c', '#b02a26'].includes(t.colors[0]) ? '#fff' : '#333'}">
+          ${t.deco ? `<img class="deco" src="/decor/${k}/${t.deco}.svg" alt="">` : ''}<span class="sw">${t.colors.map((c) => `<i style="background:${c}"></i>`).join('')}</span>${t.label}
         </button>`).join('')}</div>
       <label>Logo (compare su tombolone, cellulari e cartelle stampate)</label>
       <div class="row">

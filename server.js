@@ -13,7 +13,8 @@ const RULES = require('./public/js/rules');
 const PORT = process.env.PORT || 3000;
 const MAX_CARDS = 1200; // 200 serie
 const MAX_CARDS_PER_PLAYER = 1; // una sola cartella a testa
-const THEMES = ['parrocchia', 'classico', 'natale', 'avvento', 'mare', 'primavera', 'elegante'];
+const THEMES = ['parrocchia', 'classico', 'natale', 'renne', 'palline', 'babbo', 'neve', 'avvento', 'mare', 'primavera', 'elegante'];
+const decor = require('./lib/decor');
 
 const app = express();
 app.set('trust proxy', true);
@@ -570,6 +571,15 @@ app.get('/tombolone/:id', page('tombolone.html'));
 app.get('/regia/:id', page('regia.html'));
 app.get('/p/:id', page('gioca.html'));
 app.get('/stampa/:id', page('stampa.html'));
+// illustrazioni natalizie (SVG) per i temi decorati
+app.get('/decor/:theme/:name.svg', (req, res) => {
+  const { theme, name } = req.params;
+  if (!decor.PALETTES[theme] || (name !== 'motivo' && !decor.ICONS.includes(name))) return res.status(404).end();
+  const o = Math.min(1, Math.max(0.05, parseFloat(req.query.o) || 1));
+  res.set('Content-Type', 'image/svg+xml').set('Cache-Control', 'public, max-age=86400');
+  res.send(name === 'motivo' ? decor.patternSvg(theme) : decor.iconSvg(theme, name, o));
+});
+
 app.get('/health', (req, res) => res.json({ ok: true, store: store.kind }));
 
 app.use((err, req, res, _next) => {

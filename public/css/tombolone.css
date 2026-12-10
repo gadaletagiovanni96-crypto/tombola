@@ -100,3 +100,21 @@
   .history { flex-direction: row; flex-wrap: wrap; }
   .tb-prizes { display: none; }
 }
+
+/* temi illustrati: decorazione sopra la pallina dell'ultimo numero (corna di renna, gancio della pallina, cappello…) */
+.last-box { position: relative; }
+:is([data-theme="renne"], [data-theme="palline"], [data-theme="babbo"], [data-theme="neve"]) :is(.last-ball, .big-ball) { position: relative; }
+:is([data-theme="renne"], [data-theme="palline"], [data-theme="babbo"], [data-theme="neve"]) .big-ball::before { scale: .75; }
+:is([data-theme="renne"], [data-theme="palline"], [data-theme="babbo"], [data-theme="neve"]) :is(.last-ball, .big-ball)::before {
+  content: ""; position: absolute; left: 50%; top: 0; width: 70%; aspect-ratio: 1; translate: -50% -62%;
+  background: var(--deco-topper) center / contain no-repeat; pointer-events: none;
+}
+[data-theme="palline"] :is(.last-ball, .big-ball)::before { width: 42%; translate: -50% -40%; }
+[data-theme="babbo"] :is(.last-ball, .big-ball)::before { width: 80%; translate: -28% -66%; rotate: 16deg; }
+[data-theme="neve"] :is(.last-ball, .big-ball)::before { width: 34%; translate: -50% -62%; }
+[data-theme="renne"] :is(.last-ball, .big-ball)::before { width: 96%; translate: -50% -40%; }
+:is([data-theme="renne"], [data-theme="palline"], [data-theme="babbo"], [data-theme="neve"]) .last-box { padding-top: 6vh; display: flex; flex-direction: column; align-items: center; }
+:is([data-theme="renne"], [data-theme="palline"], [data-theme="babbo"], [data-theme="neve"]) .last-box .lbl { order: 2; }
+:is([data-theme="renne"], [data-theme="palline"], [data-theme="babbo"], [data-theme="neve"]) .last-box .last-smorfia { order: 3; }
+:is([data-theme="renne"], [data-theme="palline"], [data-theme="babbo"], [data-theme="neve"]) .block { background: color-mix(in srgb, var(--bg) 70%, transparent); }
+:is([data-theme="renne"], [data-theme="palline"], [data-theme="babbo"], [data-theme="neve"]) .big-ball { margin-top: 12vh; width: 56vh; height: 56vh; font-size: 34vh; }
