@@ -33,24 +33,7 @@
   </aside>
 </main>
 
-<!-- barra comandi (solo regia), compare muovendo il mouse -->
-<nav class="toolbar hidden" id="toolbar">
-  <div class="seg" id="mode">
-    <button data-mode="manuale" title="Clicca sul tombolone i numeri estratti dal sacchetto">👜 Sacchetto</button>
-    <button data-mode="digitale" title="Il computer estrae i numeri a caso">🎲 Digitale</button>
-  </div>
-  <button id="btn-draw" class="big">🎲 Estrai <kbd>spazio</kbd></button>
-  <button id="btn-auto" class="ghost">▶ Automatico</button>
-  <select id="interval" title="Secondi tra un'estrazione e l'altra">
-    <option value="5">ogni 5 s</option><option value="8">ogni 8 s</option><option value="12">ogni 12 s</option><option value="20">ogni 20 s</option><option value="30">ogni 30 s</option>
-  </select>
-  <span class="sep"></span>
-  <button id="btn-undo" class="ghost" title="Annulla l'ultimo numero">↶ Annulla</button>
-  <button id="btn-qr" class="ghost" title="Mostra il QR grande">🔳 QR</button>
-  <button id="btn-custom" class="ghost">🎨 Personalizza</button>
-  <a id="btn-regia" class="btn ghost" target="_blank">🎛️ Regia</a>
-  <button id="btn-fs" class="ghost">⛶ Schermo intero</button>
-</nav>
+<button class="fs-btn" id="btn-fs" title="Schermo intero (tasto F)">⛶ Schermo intero</button>
 
 <div class="overlay hidden" id="ov-number"><div class="ov-inner"><div class="big-ball" id="big-ball"></div><div class="big-smorfia" id="big-smorfia"></div></div></div>
 <div class="overlay hidden" id="ov-prize"><div class="prize-card"><div class="prize-type" id="pz-type"></div><div class="prize-who" id="pz-who"></div></div></div>

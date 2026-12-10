@@ -12,7 +12,6 @@
   let animating = false;
 
   $('#code').textContent = id;
-  $('#btn-regia').href = `/regia/${id}`;
 
   // ---------------------------------------------------------------- tombolone: 6 blocchi da 15
   const board = $('#board');
@@ -76,18 +75,6 @@
       return `<span class="pz ${done ? 'won' : ''} ${state.nextPrize === p ? 'next' : ''}">
       ${T.PRIZE_LABEL[p]}${tot > 1 ? ` ${n}/${tot}` : ''}${won[p] ? ' · n° ' + won[p].join(', ') : ''}</span>`;
     }).join('');
-    // toolbar
-    if (isAdmin) {
-      document.querySelectorAll('#mode button').forEach((b) => b.classList.toggle('on', b.dataset.mode === state.mode));
-      const digital = state.mode === 'digitale';
-      $('#btn-draw').classList.toggle('hidden', !digital);
-      $('#btn-auto').classList.toggle('hidden', !digital);
-      $('#interval').classList.toggle('hidden', !digital);
-      $('#btn-auto').classList.toggle('on', state.auto);
-      $('#btn-auto').textContent = state.auto ? '⏸ Pausa' : '▶ Automatico';
-      $('#interval').value = String(state.autoInterval);
-      $('#btn-draw').disabled = state.drawn.length >= 90;
-    }
   }
 
   // ---------------------------------------------------------------- animazione del numero
@@ -193,19 +180,10 @@
     }
   }
 
-  document.querySelectorAll('#mode button').forEach((b) => b.addEventListener('click', () => admin('POST', '/settings', { mode: b.dataset.mode })));
-  $('#btn-draw').onclick = () => admin('POST', '/draw', {});
-  $('#btn-auto').onclick = () => admin('POST', '/auto', { on: !state.auto });
-  $('#interval').onchange = (e) => admin('POST', '/settings', { autoInterval: Number(e.target.value) });
-  $('#btn-undo').onclick = () => {
-    const last = state.drawn[state.drawn.length - 1];
-    if (last && confirm(`Annullare l'ultimo numero estratto (${last})?`)) admin('POST', '/undraw', {});
-  };
-  $('#btn-qr').onclick = () => $('#ov-qr').classList.toggle('hidden');
-  $('#btn-custom').onclick = () => T.openCustomize(id, key, state, (s) => { state = s; render(); });
   $('#btn-fs').onclick = toggleFullscreen;
   ['#ov-qr', '#ov-msg', '#ov-prize'].forEach((s) => $(s).addEventListener('click', () => $(s).classList.add('hidden')));
 
+  document.addEventListener('fullscreenchange', () => document.body.classList.toggle('is-fs', !!document.fullscreenElement));
   function toggleFullscreen() {
     if (document.fullscreenElement) document.exitFullscreen();
     else document.documentElement.requestFullscreen().catch(() => {});
@@ -218,16 +196,6 @@
     if (e.key === 'q') $('#ov-qr').classList.toggle('hidden');
     if (e.key === 'Escape') ['#ov-qr', '#ov-msg'].forEach((s) => $(s).classList.add('hidden'));
   });
-
-  // la barra comandi si nasconde quando il mouse è fermo
-  let idleTimer;
-  const wake = () => {
-    if (!isAdmin) return;
-    $('#toolbar').classList.remove('idle');
-    clearTimeout(idleTimer);
-    idleTimer = setTimeout(() => { if (!$('#toolbar').matches(':hover')) $('#toolbar').classList.add('idle'); }, 3500);
-  };
-  ['mousemove', 'touchstart', 'keydown'].forEach((ev) => document.addEventListener(ev, wake, { passive: true }));
 
   // avvio proiezione (aperta dalla regia): serve un clic per lo schermo intero e per la voce
   if (params.has('proietta')) {
@@ -244,8 +212,6 @@
     onWatch(r) {
       isAdmin = !!r.admin;
       document.body.classList.toggle('admin', isAdmin);
-      $('#toolbar').classList.toggle('hidden', !isAdmin);
-      if (isAdmin) wake();
       if (!isAdmin && key) T.toast('Chiave di regia non valida: sola visione');
     },
     onState(s) { state = s; render(); },

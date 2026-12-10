@@ -229,9 +229,12 @@
     const pl = $('#players');
     const players = adm.players.slice().sort((a, b) => b.joinedAt - a.joinedAt);
     const lots = adm.paperLots.filter((l) => l.cards.length);
-    pl.innerHTML = players.map((p) => `<div class="it"><span>📱</span><span class="grow"><b>${T.esc(p.name || 'Senza nome')}</b><br>
-        <small>cartelle ${p.cards.map((n) => `<a href="#" data-v="${n}">${n}</a>`).join(', ')}</small></span></div>`).join('')
-      + lots.map((l) => `<div class="it"><span>🧾</span><span class="grow"><b>${T.esc(l.label || 'Cartelle di carta')}</b><br>
+    const q = ($('#p-search').value || '').trim().toLowerCase();
+    const match = (name, cards) => !q || (name || '').toLowerCase().includes(q) || cards.some((n) => String(n) === q);
+    pl.innerHTML = players.filter((p) => match(p.name, p.cards)).map((p) => `<div class="it"><span>📱</span><span class="grow"><b>${T.esc(p.name || 'Senza nome')}</b><br>
+        <small>cartella ${p.cards.map((n) => `<a href="#" data-v="${n}">${n}</a>`).join(', ')}</small></span>
+        <span class="muted" style="font-size:.8rem">PIN</span> <span class="pin">${T.esc(p.pin)}</span></div>`).join('')
+      + lots.filter((l) => match(l.label, l.cards)).map((l) => `<div class="it"><span>🧾</span><span class="grow"><b>${T.esc(l.label || 'Cartelle di carta')}</b><br>
         <small>cartelle ${compress(l.cards)}</small></span>
         <a class="btn small ghost" target="_blank" href="/api/games/${id}/pdf?lot=${l.id}&perPage=3&key=${encodeURIComponent(key)}">PDF</a></div>`).join('')
       || '<p class="muted">Ancora nessuno. Mostra il QR sul proiettore!</p>';
@@ -247,6 +250,8 @@
     });
     return out.map(([a, b]) => (a === b ? a : `${a}-${b}`)).join(', ');
   }
+
+  $('#p-search').oninput = () => renderAdmin();
 
   async function loadAdmin() {
     try { adm = await api('GET', '/admin'); renderAdmin(); }

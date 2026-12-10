@@ -18,8 +18,9 @@ Tombolone da proiettare, cartella sul cellulare via QR code, cartelle di carta i
 6. Chi fa ambo/terno/… va al tombolone e dice il **numero della cartella**: la regia lo scrive e vede subito se è valido (anche se la vincita è “vecchia”, cioè fatta qualche estrazione prima).
 
 ### Estrazione
+Il tombolone è pulito: niente menu, solo un piccolo tasto *Schermo intero* in basso a sinistra (sparisce a tutto schermo). Tutti i comandi sono in regia.
 - **👜 Sacchetto**: si estrae a mano e si clicca il numero sul tombolone (o lo si scrive in regia).
-- **🎲 Digitale**: pulsante *Estrai* (o barra spaziatrice) oppure **automatico** ogni N secondi.
+- **🎲 Digitale**: pulsante *Estrai* in regia (o barra spaziatrice sul tombolone) oppure **automatico** ogni N secondi.
 Ogni numero compare grande al centro, poi vola sulla sua casella; a lato c'è la colonna degli ultimi estratti (smorfia napoletana e annuncio vocale attivabili dal menu Personalizza).
 
 ### Cartelle
@@ -38,7 +39,8 @@ Generate in **serie da 6** come quelle vere: 3 righe × 9 colonne, 5 numeri per 
 - **🆕 Nuova partita**: tutte le cartelle vengono rigenerate e **ridistribuite a caso**. I telefoni ricevono subito la nuova cartella; le cartelle di carta vanno ristampate (la regia propone subito il PDF).
 
 ### Se un telefono esce
-La cartella e i segnalini sono salvati sia sul telefono sia sul server: riaprendo il link tutto torna com'era. Da un altro telefono si rientra con **numero cartella + PIN** mostrati sotto la cartella.
+La cartella e i segnalini sono salvati sia sul telefono sia sul server: riaprendo il link tutto torna com'era. Da un altro telefono si rientra con **numero cartella + PIN** (nell'ingranaggio ⚙️ della pagina del ragazzo).
+Se un ragazzo perde il PIN, in regia (*Giocatori e cartelle*) c'è l'elenco con nome, cartella e PIN, con ricerca per nome o numero di cartella.
 
 ### Personalizzazione
 Dal menu 🎨 *Personalizza* (tombolone o regia): titolo, sottotitolo, logo e tema (Parrocchia, Tradizionale, Natale, Avvento, Estate, Primavera, Sera), tutti sobri e leggibili anche col proiettore. Valgono per tombolone, telefoni e PDF.

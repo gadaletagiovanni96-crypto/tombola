@@ -331,7 +331,7 @@ app.get('/api/games/:id/admin', loadGame, admin, (req, res) => {
   res.json({
     state: publicState(g),
     settings: { ...g.settings, logo: undefined, hasLogo: !!g.settings.logo },
-    players: Object.values(g.players).map((p) => ({ name: p.name, cards: p.cards, joinedAt: p.joinedAt, lastSeen: p.lastSeen })),
+    players: Object.values(g.players).map((p) => ({ name: p.name, cards: p.cards, pin: p.pin, joinedAt: p.joinedAt, lastSeen: p.lastSeen })),
     paper: g.cards.filter((c) => c.paper).map((c) => ({ n: c.n, label: c.label || '' })),
     paperLots: g.paperLots,
     partita: g.partita,
