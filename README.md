@@ -36,7 +36,8 @@ Generate in **serie da 6** come quelle vere: 3 righe × 9 colonne, 5 numeri per 
 
 ### Mani e partite
 - **🔄 Nuova mano**: tombolone e premi azzerati, stesse cartelle.
-- **🆕 Nuova partita**: tutte le cartelle vengono rigenerate e **ridistribuite a caso**. I telefoni ricevono subito la nuova cartella; le cartelle di carta vanno ristampate (la regia propone subito il PDF).
+- **🆕 Nuova partita**: azzeramento completo. Tutti i telefoni escono e i ragazzi rientrano scrivendo di nuovo il nome;
+  le cartelle vengono rigenerate e la numerazione riparte da 1. Le cartelle di carta vecchie non valgono più: si stampano di nuovo.
 
 ### Se un telefono esce
 La cartella e i segnalini sono salvati sia sul telefono sia sul server: riaprendo il link tutto torna com'era. Da un altro telefono si rientra con **numero cartella + PIN** (nell'ingranaggio ⚙️ della pagina del ragazzo).

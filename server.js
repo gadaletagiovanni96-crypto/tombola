@@ -5,7 +5,7 @@ const crypto = require('crypto');
 const express = require('express');
 const { Server } = require('socket.io');
 const QRCode = require('qrcode');
-const { generateSeries, checkCard, PRIZES, rnd, shuffle } = require('./lib/cards');
+const { generateSeries, checkCard, PRIZES, rnd } = require('./lib/cards');
 const { createStore } = require('./lib/store');
 const { cardsPdf } = require('./lib/pdf');
 const RULES = require('./public/js/rules');
@@ -282,6 +282,7 @@ app.post('/api/games/:id/join', loadGame, wrap(async (req, res) => {
   if (!game.settings.joinOpen) return res.status(403).json({ error: 'Le iscrizioni sono chiuse: chiedi alla regia.' });
   const count = Math.min(MAX_CARDS_PER_PLAYER, Math.max(1, parseInt(req.body.count, 10) || 1));
   const name = String(req.body.name || '').trim().slice(0, 40);
+  if (!name) return res.status(400).json({ error: 'Scrivi il tuo nome per prendere la cartella' });
   const cards = takeCards(game, count);
   if (!cards) return res.status(409).json({ error: 'Cartelle esaurite' });
   const tok = token();
@@ -490,28 +491,16 @@ app.post('/api/games/:id/new-game', loadGame, admin, wrap(async (req, res) => {
   g.drawnAt = [];
   g.prizes = [];
   g.claims = [];
-  const keepPaper = req.body.keepPaper !== false;
-  // un "posto" per ogni cartella da assegnare, poi si mescolano
-  const slots = [];
-  for (const [tok, p] of Object.entries(g.players)) p.cards.forEach(() => slots.push({ tok }));
-  if (keepPaper) g.paperLots.forEach((lot) => lot.cards.forEach(() => slots.push({ lot })));
-  else g.paperLots = [];
-  shuffle(slots);
+  // azzeramento completo: tutti i telefoni escono e devono rientrare col nome,
+  // le cartelle vengono rigenerate e la numerazione riparte da 1 (anche quelle di carta)
+  g.players = {};
+  g.paperLots = [];
   g.cards = [];
-  ensureCards(g, Math.max(6, Math.ceil(slots.length / 6) * 6));
-  for (const p of Object.values(g.players)) { p.cards = []; p.covered = {}; p.coveredTs = now(); }
-  g.paperLots.forEach((lot) => { lot.cards = []; });
-  slots.forEach((slot, i) => {
-    const card = g.cards[i];
-    if (slot.tok) { card.owner = slot.tok; g.players[slot.tok].cards.push(card.n); }
-    else { card.paper = true; card.label = slot.lot.label; card.lot = slot.lot.id; slot.lot.cards.push(card.n); }
-  });
-  Object.values(g.players).forEach((p) => p.cards.sort((a, b) => a - b));
-  g.paperLots.forEach((lot) => lot.cards.sort((a, b) => a - b));
+  ensureCards(g, 6);
   await store.save(g, true);
   io.to(g._id).emit('new-game', { partita: g.partita });
   broadcast(g);
-  res.json({ ok: true, partita: g.partita, paperLots: g.paperLots });
+  res.json({ ok: true, partita: g.partita });
 }));
 
 function parseCardList(g, str) {

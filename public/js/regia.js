@@ -160,17 +160,14 @@
     loadAdmin();
   };
   $('#btn-game').onclick = async () => {
-    const paper = (adm && adm.paperLots || []).reduce((a, l) => a + l.cards.length, 0);
-    const msg = 'NUOVA PARTITA\n\n• Tombolone e premi azzerati\n• TUTTE le cartelle vengono rigenerate e ridistribuite a caso\n• I giocatori col telefono ricevono subito le nuove cartelle (stesso numero di prima)'
-      + (paper ? `\n• Le ${paper} cartelle di carta vanno RISTAMPATE (le vecchie non valgono più)` : '') + '\n\nContinuare?';
+    const msg = 'NUOVA PARTITA\n\n• Tombolone e premi azzerati\n• Tutti i telefoni escono e i ragazzi devono rientrare scrivendo di nuovo il nome\n'
+      + '• Le cartelle vengono rigenerate e la numerazione riparte da 1\n• Le cartelle di carta vecchie non valgono più: vanno stampate di nuovo\n\nContinuare?';
     if (!confirm(msg)) return;
-    const r = await act('POST', '/new-game', { keepPaper: true });
+    const r = await act('POST', '/new-game', {});
     $('#v-out').innerHTML = '';
-    T.toast(`Partita ${r.partita} pronta!`);
+    lastVerified = null;
+    T.toast(`Partita ${r.partita} pronta! Mostra il QR per far rientrare i ragazzi`, 6000);
     await loadAdmin();
-    if (r.paperLots.some((l) => l.cards.length) && confirm('Vuoi scaricare subito il PDF con le nuove cartelle di carta da ristampare?')) {
-      window.open(`/api/games/${id}/pdf?allPaper=1&perPage=3&key=${encodeURIComponent(key)}`, '_blank');
-    }
   };
 
   $('#rowrule').onchange = (e) => {

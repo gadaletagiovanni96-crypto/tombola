@@ -53,22 +53,38 @@
           srv.coveredTs = local.coveredTs;
         }
         return enterGame(srv);
-      } catch (e) { /* giocatore non trovato: nuova iscrizione */ }
+      } catch (e) { forget(); /* giocatore non trovato (es. nuova partita): nuova iscrizione */ }
     }
     showJoin();
   }
 
-  function showJoin() {
+  // nuova partita: il telefono dimentica la vecchia cartella e il ragazzo deve rientrare col nome
+  function forget() {
+    localStorage.removeItem(LS);
+    document.cookie = `tp_${id}=; max-age=0; path=/`;
+    clearTimeout(syncTimer);
+    me = null;
+  }
+  function kickOut() {
+    forget();
+    $('#cards').innerHTML = '';
+    if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+    showJoin('🆕 <b>Nuova partita!</b> Scrivi il tuo nome per avere la nuova cartella.');
+  }
+
+  function showJoin(message) {
+    $('#join-msg').innerHTML = message ? `<div class="alert" style="margin:0 0 1rem">${message}</div>` : '';
     $('#join').classList.remove('hidden');
     $('#game').classList.add('hidden');
     $('#join-closed').classList.toggle('hidden', state.joinOpen);
     $('#btn-join').disabled = !state.joinOpen;
-    $('#name').value = localStorage.getItem('tombola:name') || '';
+    $('#name').value = '';
     $('#btn-join').onclick = async () => {
+      const name = $('#name').value.trim();
+      if (!name) { T.toast('Scrivi il tuo nome'); $('#name').focus(); return; }
       $('#btn-join').disabled = true;
       try {
-        localStorage.setItem('tombola:name', $('#name').value);
-        const r = await T.api('POST', `/api/games/${id}/join`, { name: $('#name').value, count: 1 });
+        const r = await T.api('POST', `/api/games/${id}/join`, { name, count: 1 });
         enterGame(r);
       } catch (e) { T.toast(e.message); $('#btn-join').disabled = false; }
     };
@@ -92,6 +108,7 @@
     render();
     connect();
     keepAwake();
+    $('#join-msg').innerHTML = '';
   }
 
   function coveredSet(n) { return new Set(me.covered[n] || []); }
@@ -221,42 +238,33 @@
   };
 
   // ---------------------------------------------------------------- realtime
+  let socket = null;
   function connect() {
-    T.connect(id, '', {
+    if (socket) return;
+    socket = T.connect(id, '', {
       onState(s) {
         const newRound = state && s.round !== state.round;
         const newGame = state && s.partita !== state.partita;
         state = s;
+        if (!me) { $('#join-closed').classList.toggle('hidden', s.joinOpen); $('#btn-join').disabled = !s.joinOpen; return; }
+        if (newGame) return kickOut();
         if (newRound) { me.covered = {}; me.coveredTs = Date.now(); saveLocal(); }
-        if (newGame) return reloadCards();
         render();
       },
       onWatch() {
         $('#offline').classList.add('hidden');
         // al rientro riallinea i segnalini con il server
-        syncServer();
+        if (me) syncServer();
       },
       onDisconnect() { $('#offline').classList.remove('hidden'); },
       prize(p) {
+        if (!me) return;
         if (me.cards.some((c) => c.n === p.card)) { T.toast(`🏆 ${T.PRIZE_LABEL[p.type]} assegnato alla tua cartella n° ${p.card}!`, 6000); if (navigator.vibrate) navigator.vibrate([200, 100, 200, 100, 400]); }
         else T.toast(`${T.PRIZE_LABEL[p.type]} alla cartella n° ${p.card}${p.name ? ' (' + p.name + ')' : ''}`, 4000);
       },
       'new-round'() { T.toast('Nuova mano! Stessa cartella, segnalini azzerati', 5000); },
-      'new-game'() { T.toast('🆕 Nuova partita! Hai ricevuto una cartella nuova', 6000); },
+      'new-game'() { if (me) kickOut(); },
     });
-  }
-
-  // nuova partita: le cartelle sono state ridistribuite, si scaricano quelle nuove
-  async function reloadCards() {
-    try {
-      const srv = await T.api('GET', `/api/games/${id}/player/${me.token}`);
-      me = srv;
-      me.covered = {};
-      me.coveredTs = Date.now();
-      saveLocal();
-      buildCards();
-      render();
-    } catch (e) { T.toast(e.message); }
   }
 
   // tiene lo schermo acceso durante la partita
@@ -271,7 +279,7 @@
       T.api('GET', `/api/games/${id}`).then((s) => {
         const newGame = state && s.partita !== state.partita;
         state = s;
-        if (newGame) reloadCards(); else render();
+        if (newGame) kickOut(); else render();
       }).catch(() => {});
     }
   });

@@ -65,10 +65,11 @@
 <!-- iscrizione -->
 <section id="join" class="wrap hidden" style="max-width:520px">
   <div class="panel">
+    <div id="join-msg"></div>
     <h2 style="margin-top:0">🎟️ Prendi la tua cartella</h2>
     <div id="join-closed" class="hidden alert">Le iscrizioni sono chiuse. Chiedi alla regia.</div>
-    <label for="name">Il tuo nome (facoltativo, serve alla regia)</label>
-    <input id="name" maxlength="40" placeholder="es. Zia Carmela" autocomplete="given-name">
+    <label for="name">Il tuo nome (serve alla regia per ritrovare la tua cartella)</label>
+    <input id="name" maxlength="40" placeholder="es. Marco Rossi" autocomplete="off" required>
     <p class="muted" style="font-size:.9rem">Ogni giocatore ha una sola cartella. Resta salvata su questo telefono anche se chiudi la pagina.</p>
     <button id="btn-join" style="width:100%;margin-top:.6rem;font-size:1.15rem">Prendi la cartella</button>
   </div>
