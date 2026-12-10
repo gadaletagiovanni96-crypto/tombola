@@ -74,7 +74,7 @@
         } catch (e) { T.toast(e.message); inp.select(); }
       };
       bg.querySelector('#ok').onclick = ok;
-      inp.onkeydown = (e) => e.key === 'Enter' && ok();
+      inp.onkeydown = (e) => { if (e.key === 'Enter') ok(); };
       bg.querySelector('#no').onclick = () => { bg.remove(); resolve(false); };
     });
   }

@@ -62,7 +62,7 @@
     act('POST', '/draw', { number: n }).then(() => { $('#num-in').value = ''; }).catch(() => {});
   };
   $('#btn-num').onclick = markNum;
-  $('#num-in').onkeydown = (e) => e.key === 'Enter' && markNum();
+  $('#num-in').onkeydown = (e) => { if (e.key === 'Enter') markNum(); };
   $('#btn-undo').onclick = () => {
     const last = state.drawn[state.drawn.length - 1];
     if (last && confirm(`Annullare l'ultimo numero (${last})?`)) act('POST', '/undraw', {});
@@ -83,7 +83,7 @@
     $('#verify-panel').scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
   $('#btn-verify').onclick = () => verify($('#v-card').value);
-  $('#v-card').onkeydown = (e) => e.key === 'Enter' && verify($('#v-card').value);
+  $('#v-card').onkeydown = (e) => { if (e.key === 'Enter') verify($('#v-card').value); };
 
   function showVerify(r) {
     const out = $('#v-out');

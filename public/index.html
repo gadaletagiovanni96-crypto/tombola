@@ -48,8 +48,8 @@
   };
   const go = () => { const c = $('#code').value.trim().toUpperCase(); if (c) location.href = '/g/' + c; };
   $('#enter').onclick = go;
-  $('#code').onkeydown = (e) => e.key === 'Enter' && go();
-  $('#title').onkeydown = (e) => e.key === 'Enter' && $('#create').click();
+  $('#code').onkeydown = (e) => { if (e.key === 'Enter') go(); };
+  $('#title').onkeydown = (e) => { if (e.key === 'Enter') $('#create').click(); };
   const rec = T.recentGames();
   if (rec.length) {
     $('#recent-box').classList.remove('hidden');
